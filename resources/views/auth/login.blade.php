@@ -1,0 +1,26 @@
+<x-layouts.dasar title="Login Staf">
+    <div class="flex min-h-screen items-center justify-center px-4">
+        <div class="w-full max-w-sm">
+            <div class="mb-6 text-center">
+                <div class="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-900 text-xl font-black text-white">AL</div>
+                <h1 class="text-xl font-bold">Panel Staf Auto Look</h1>
+                <p class="text-sm text-slate-500">Masuk untuk update progres mobil</p>
+            </div>
+            <form method="POST" action="{{ route('login') }}" class="card space-y-4">
+                @csrf
+                <x-flash />
+                <div>
+                    <label class="label" for="username">Username</label>
+                    <input id="username" name="username" value="{{ old('username') }}" class="input" autocomplete="username" autocapitalize="none" required autofocus>
+                </div>
+                <div>
+                    <label class="label" for="password">Password</label>
+                    <input id="password" type="password" name="password" class="input" autocomplete="current-password" required>
+                </div>
+                <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="ingat" value="1" class="rounded"> Ingat saya di HP ini</label>
+                <button class="btn-primary w-full">Masuk</button>
+            </form>
+            <p class="mt-4 text-center text-sm"><a href="{{ route('customer.form') }}" class="text-brand-700 hover:underline">&larr; Halaman cek progres customer</a></p>
+        </div>
+    </div>
+</x-layouts.dasar>
