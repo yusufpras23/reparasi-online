@@ -61,8 +61,8 @@
             @if ($p->status === 'selesai')
                 <div class="mt-4 rounded-lg bg-green-50 p-3 text-sm text-green-800">
                     <b>Mobil Anda sudah selesai dan siap diambil.</b>
-                    @if ($p->isAsuransi() && $p->totalOr())
-                        Saat pengambilan, mohon siapkan pembayaran OR (risiko sendiri) sebesar <b>{{ rupiah($p->totalOr()) }}</b>{{ $p->taksasiOrders->count() > 1 ? ' (total dari '.$p->taksasiOrders->count().' TO)' : '' }}.
+                    @if ($p->isAsuransi() && $p->nilaiOr())
+                        Saat pengambilan, mohon siapkan pembayaran OR (risiko sendiri) sebesar <b>{{ rupiah($p->nilaiOr()) }}</b>.
                     @endif
                 </div>
             @endif

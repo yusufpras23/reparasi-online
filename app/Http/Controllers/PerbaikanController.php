@@ -7,7 +7,6 @@ use App\Models\JenisAsuransi;
 use App\Models\Kendaraan;
 use App\Models\Perbaikan;
 use App\Models\Tahap;
-use App\Models\TaksasiOrder;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -75,18 +74,18 @@ class PerbaikanController extends Controller
     public function show(Perbaikan $perbaikan)
     {
         $perbaikan->load(['kendaraan', 'customer', 'sa', 'tahap', 'targetTahaps', 'kerusakans', 'fotos.user', 'fotos.tahap',
-            'taksasiOrders.jenisAsuransi', 'logs.user', 'logs.tahap', 'logs.alasan']);
+            'taksasiOrder.jenisAsuransi', 'logs.user', 'logs.tahap', 'logs.alasan']);
 
         return view('staf.spk.show', [
             'p' => $perbaikan,
             'tahaps' => Tahap::urut(),
-            'spkLain' => $perbaikan->spkLainMobilIni()->load(['tahap', 'taksasiOrders']),
+            'spkLain' => $perbaikan->spkLainMobilIni()->load(['tahap', 'taksasiOrder']),
         ]);
     }
 
     public function edit(Perbaikan $perbaikan)
     {
-        $perbaikan->load(['kendaraan', 'customer', 'taksasiOrders', 'kerusakans']);
+        $perbaikan->load(['kendaraan', 'customer', 'taksasiOrder', 'kerusakans']);
 
         return view('staf.spk.form', $this->dataForm($perbaikan));
     }
@@ -139,14 +138,6 @@ class PerbaikanController extends Controller
             'p' => $p,
             'asuransis' => JenisAsuransi::orderBy('nama')->get(),
             'sas' => User::where('aktif', true)->whereIn('role', ['sa', 'admin', 'kepala_bengkel'])->orderBy('name')->get(),
-            'toAwal' => collect(old('to', $p->exists
-                ? $p->taksasiOrders->map(fn ($to) => [
-                    'id' => $to->id, 'jenis_asuransi_id' => $to->jenis_asuransi_id, 'no_to' => $to->no_to, 'no_lks' => $to->no_lks,
-                    'surveyor' => $to->surveyor, 'cabang' => $to->cabang, 'nilai_or' => $to->nilai_or,
-                    'tgl_survey' => $to->tgl_survey?->format('Y-m-d'), 'tgl_terbit' => $to->tgl_terbit?->format('Y-m-d'),
-                    'berlaku_sampai' => $to->berlaku_sampai?->format('Y-m-d'),
-                ])->all()
-                : []))->values(),
             'kerusakanAwal' => $p->exists
                 ? $p->kerusakans->map->only(['panel', 'tindakan', 'sumber', 'keterangan'])->values()
                 : collect(old('kerusakan', [])),
@@ -177,18 +168,18 @@ class PerbaikanController extends Controller
             'no_hp' => 'nullable|string|max:20',
             'alamat' => 'nullable|string|max:500',
 
-            // Satu SPK bisa punya beberapa TO (TO awal + TO tambahan).
-            'to' => [$asuransi ? 'required' : 'nullable', 'array', $asuransi ? 'min:1' : 'min:0'],
-            'to.*.id' => 'nullable|integer',
-            'to.*.jenis_asuransi_id' => [$asuransi ? 'required' : 'nullable', 'exists:jenis_asuransis,id'],
-            'to.*.no_to' => [$asuransi ? 'required' : 'nullable', 'string', 'max:50'],
-            'to.*.no_lks' => 'nullable|string|max:60',
-            'to.*.surveyor' => 'nullable|string|max:100',
-            'to.*.cabang' => 'nullable|string|max:100',
-            'to.*.tgl_survey' => 'nullable|date',
-            'to.*.tgl_terbit' => 'nullable|date',
-            'to.*.berlaku_sampai' => 'nullable|date',
-            'to.*.nilai_or' => 'nullable|integer|min:0',
+            // Satu TO = satu SPK.
+            'jenis_asuransi_id' => [$asuransi ? 'required' : 'nullable', 'exists:jenis_asuransis,id'],
+            'no_to' => [$asuransi ? 'required' : 'nullable', 'string', 'max:50',
+                Rule::unique('taksasi_orders', 'no_to')->where('jenis_asuransi_id', $request->input('jenis_asuransi_id'))
+                    ->ignore($p?->taksasiOrder?->id)],
+            'no_lks' => 'nullable|string|max:60',
+            'surveyor' => 'nullable|string|max:100',
+            'cabang' => 'nullable|string|max:100',
+            'tgl_survey' => 'nullable|date',
+            'tgl_terbit' => 'nullable|date',
+            'berlaku_sampai' => 'nullable|date',
+            'nilai_or' => 'nullable|integer|min:0',
 
             'kerusakan' => 'nullable|array',
             'kerusakan.*.panel' => 'required|string|max:100',
@@ -200,7 +191,7 @@ class PerbaikanController extends Controller
             'foto_serah_terima.*' => 'image|max:8192',
         ], [], [
             'no_spk' => 'nomor SPK', 'no_polisi' => 'nomor polisi', 'merk_tipe' => 'merk/tipe',
-            'nama_customer' => 'nama customer', 'to' => 'Taksasi Order', 'to.*.jenis_asuransi_id' => 'asuransi', 'to.*.no_to' => 'nomor TO',
+            'nama_customer' => 'nama customer', 'jenis_asuransi_id' => 'asuransi', 'no_to' => 'nomor TO',
             'estimasi_selesai_awal' => 'estimasi selesai', 'kerusakan.*.panel' => 'nama panel',
             'foto_serah_terima.*' => 'foto serah terima',
         ]);
@@ -248,35 +239,32 @@ class PerbaikanController extends Controller
         }
         $p->save();
 
-        $this->simpanTo($p, $kendaraan, $data['jenis_pengerjaan'] === 'asuransi' ? ($data['to'] ?? []) : []);
+        $this->simpanTo($p, $kendaraan, $data);
 
         $sumberDefault = $data['jenis_pengerjaan'] === 'asuransi' ? 'to' : 'sa';
         self::gantiKerusakan($p, $data['kerusakan'] ?? [], $sumberDefault);
     }
 
-    /** Simpan daftar TO milik SPK: yang ada diperbarui, yang baru dibuat, yang dihapus dari form ikut dihapus. */
-    private function simpanTo(Perbaikan $p, Kendaraan $kendaraan, array $rows): void
+    /** Simpan TO milik SPK (satu TO = satu SPK). Pengerjaan umum tidak punya TO. */
+    private function simpanTo(Perbaikan $p, Kendaraan $kendaraan, array $data): void
     {
-        $lama = $p->taksasiOrders()->get()->keyBy('id');
-        $dipakai = [];
-        foreach ($rows as $row) {
-            $to = $lama->get($row['id'] ?? 0) ?? new TaksasiOrder(['perbaikan_id' => $p->id]);
-            $to->fill([
-                'perbaikan_id' => $p->id,
-                'kendaraan_id' => $kendaraan->id,
-                'jenis_asuransi_id' => $row['jenis_asuransi_id'],
-                'no_to' => $row['no_to'],
-                'no_lks' => $row['no_lks'] ?? null,
-                'surveyor' => $row['surveyor'] ?? null,
-                'cabang' => $row['cabang'] ?? null,
-                'tgl_survey' => $row['tgl_survey'] ?? null,
-                'tgl_terbit' => $row['tgl_terbit'] ?? null,
-                'berlaku_sampai' => $row['berlaku_sampai'] ?? null,
-                'nilai_or' => $row['nilai_or'] ?? 0,
-            ])->save();
-            $dipakai[] = $to->id;
+        if ($data['jenis_pengerjaan'] !== 'asuransi') {
+            $p->taksasiOrder()->delete();
+
+            return;
         }
-        $p->taksasiOrders()->whereNotIn('id', $dipakai)->delete();
+        $p->taksasiOrder()->updateOrCreate([], [
+            'kendaraan_id' => $kendaraan->id,
+            'jenis_asuransi_id' => $data['jenis_asuransi_id'],
+            'no_to' => $data['no_to'],
+            'no_lks' => $data['no_lks'] ?? null,
+            'surveyor' => $data['surveyor'] ?? null,
+            'cabang' => $data['cabang'] ?? null,
+            'tgl_survey' => $data['tgl_survey'] ?? null,
+            'tgl_terbit' => $data['tgl_terbit'] ?? null,
+            'berlaku_sampai' => $data['berlaku_sampai'] ?? null,
+            'nilai_or' => $data['nilai_or'] ?? 0,
+        ]);
     }
 
     public static function gantiKerusakan(Perbaikan $p, array $rows, string $sumberDefault): void

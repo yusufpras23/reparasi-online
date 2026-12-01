@@ -6,6 +6,7 @@ use App\Models\AlasanKeterlambatan;
 use App\Models\JenisAsuransi;
 use App\Models\Perbaikan;
 use App\Models\Tahap;
+use App\Models\TaksasiOrder;
 use App\Models\User;
 use Database\Seeders\MasterSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -34,7 +35,9 @@ class AlurPerbaikanTest extends TestCase
             'merk_tipe' => 'Honda HRV',
             'nama_customer' => 'Budi',
             'no_hp' => '0811111111',
-            'to' => [['jenis_asuransi_id' => JenisAsuransi::first()->id, 'no_to' => '3353788', 'nilai_or' => 300000]],
+            'jenis_asuransi_id' => JenisAsuransi::first()->id,
+            'no_to' => '3353788',
+            'nilai_or' => 300000,
             'kerusakan' => [
                 ['panel' => 'Bumper Depan', 'tindakan' => 'perbaiki'],
                 ['panel' => 'Spion LH', 'tindakan' => 'ganti'],
@@ -170,8 +173,8 @@ class AlurPerbaikanTest extends TestCase
     public function test_customer_umum_bisa_setujui_estimasi_biaya(): void
     {
         $sa = User::factory()->role('sa')->create();
-        $p = $this->buatSpk($sa, ['jenis_pengerjaan' => 'umum', 'to' => [], 'estimasi_biaya' => 1500000, 'no_spk' => '50001']);
-        $this->assertCount(0, $p->taksasiOrders);
+        $p = $this->buatSpk($sa, ['jenis_pengerjaan' => 'umum', 'jenis_asuransi_id' => null, 'no_to' => null, 'estimasi_biaya' => 1500000, 'no_spk' => '50001']);
+        $this->assertNull($p->taksasiOrder);
 
         auth()->logout();
         $this->get(route('customer.progres', $p->kode_akses))->assertSee('Rp 1.500.000');
@@ -179,38 +182,37 @@ class AlurPerbaikanTest extends TestCase
         $this->assertNotNull($p->refresh()->disetujui_customer_at);
     }
 
-    public function test_satu_mobil_bisa_punya_beberapa_to_dan_spk(): void
+    public function test_satu_to_satu_spk_dan_satu_mobil_bisa_banyak_to_spk(): void
     {
         $sa = User::factory()->role('sa')->create();
-        $aswata = JenisAsuransi::first()->id;
 
-        // SPK pertama dengan 2 TO (TO awal + TO tambahan).
-        $p1 = $this->buatSpk($sa, ['to' => [
-            ['jenis_asuransi_id' => $aswata, 'no_to' => 'TO-1', 'nilai_or' => 300000],
-            ['jenis_asuransi_id' => $aswata, 'no_to' => 'TO-2', 'nilai_or' => 300000],
-        ]]);
-        $this->assertSame(['TO-1', 'TO-2'], $p1->taksasiOrders->pluck('no_to')->all());
-        $this->assertSame(600000, $p1->totalOr());
+        $p1 = $this->buatSpk($sa, ['no_to' => 'TO-1']);
+        $this->assertSame('TO-1', $p1->taksasiOrder->no_to);
+        $this->assertSame(300000, $p1->nilaiOr());
 
-        // Ubah SPK: TO-2 dihapus, TO-1 diperbarui, TO-3 ditambah.
-        $to1 = $p1->taksasiOrders->first();
+        // Ubah SPK: TO tetap satu, hanya diperbarui.
         $this->actingAs($sa)->put(route('spk.update', $p1), [
             'jenis_pengerjaan' => 'asuransi', 'no_spk' => '39907', 'tgl_masuk' => now()->toDateString(),
             'no_polisi' => 'B 1377 CZL', 'merk_tipe' => 'Honda HRV', 'nama_customer' => 'Budi',
-            'to' => [
-                ['id' => $to1->id, 'jenis_asuransi_id' => $aswata, 'no_to' => 'TO-1A', 'nilai_or' => 300000],
-                ['jenis_asuransi_id' => $aswata, 'no_to' => 'TO-3', 'nilai_or' => 0],
-            ],
+            'jenis_asuransi_id' => JenisAsuransi::first()->id, 'no_to' => 'TO-1A',
         ])->assertSessionHasNoErrors();
-        $this->assertSame(['TO-1A', 'TO-3'], $p1->refresh()->taksasiOrders->pluck('no_to')->all());
-        $this->assertSame($to1->id, $p1->taksasiOrders->first()->id);
+        $this->assertSame(1, TaksasiOrder::where('perbaikan_id', $p1->id)->count());
+        $this->assertSame('TO-1A', $p1->refresh()->taksasiOrder->no_to);
 
-        // SPK kedua untuk mobil yang sama: data mobil dipakai ulang.
-        $p2 = $this->buatSpk($sa, ['no_spk' => '40001', 'no_polisi' => 'B1377CZL', 'to' => [['jenis_asuransi_id' => $aswata, 'no_to' => 'TO-9']]]);
+        // TO yang sama tidak boleh dipakai di SPK lain.
+        $this->actingAs($sa)->post(route('spk.store'), [
+            'jenis_pengerjaan' => 'asuransi', 'no_spk' => '40001', 'tgl_masuk' => now()->toDateString(),
+            'no_polisi' => 'B 1377 CZL', 'merk_tipe' => 'Honda HRV', 'nama_customer' => 'Budi',
+            'jenis_asuransi_id' => JenisAsuransi::first()->id, 'no_to' => 'TO-1A',
+        ])->assertSessionHasErrors('no_to');
+
+        // Klaim lain untuk mobil yang sama = TO baru + SPK baru; data mobil dipakai ulang.
+        $p2 = $this->buatSpk($sa, ['no_spk' => '40001', 'no_polisi' => 'B1377CZL', 'no_to' => 'TO-2']);
         $this->assertSame($p1->kendaraan_id, $p2->kendaraan_id);
-        $this->assertCount(3, $p1->kendaraan->taksasiOrders);
+        $this->assertCount(2, $p1->kendaraan->taksasiOrders);
+        $this->assertCount(2, $p1->kendaraan->perbaikans);
 
-        $this->actingAs($sa)->get(route('spk.show', $p1))->assertSee('SPK 40001')->assertSee('TO-3');
+        $this->actingAs($sa)->get(route('spk.show', $p1))->assertSee('SPK 40001')->assertSee('TO TO-2');
         auth()->logout();
         $this->get(route('customer.progres', $p2->kode_akses))->assertSee('SPK 39907');
         $this->post(route('customer.cari'), ['no_polisi' => 'B 1377 CZL', 'no_spk' => '40001'])

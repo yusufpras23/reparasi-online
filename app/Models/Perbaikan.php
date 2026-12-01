@@ -68,10 +68,10 @@ class Perbaikan extends Model
         return $this->belongsTo(Customer::class);
     }
 
-    /** Satu SPK bisa punya beberapa TO (TO awal + TO tambahan). */
-    public function taksasiOrders()
+    /** Satu TO = satu SPK (khusus pengerjaan asuransi). */
+    public function taksasiOrder()
     {
-        return $this->hasMany(TaksasiOrder::class)->orderBy('id');
+        return $this->hasOne(TaksasiOrder::class);
     }
 
     public function sa()
@@ -111,16 +111,16 @@ class Perbaikan extends Model
         return $this->jenis_pengerjaan === 'asuransi';
     }
 
-    /** Total OR (risiko sendiri) dari semua TO di SPK ini. */
-    public function totalOr(): int
+    /** OR (risiko sendiri) dari TO SPK ini. */
+    public function nilaiOr(): int
     {
-        return (int) $this->taksasiOrders->sum('nilai_or');
+        return (int) $this->taksasiOrder?->nilai_or;
     }
 
     /** Nama asuransi dari TO, mis. "Aswata". */
     public function namaAsuransi(): string
     {
-        return $this->taksasiOrders->map(fn ($to) => $to->jenisAsuransi?->nama)->filter()->unique()->join(', ');
+        return (string) $this->taksasiOrder?->jenisAsuransi?->nama;
     }
 
     /** SPK lain untuk mobil yang sama (terbaru dulu). */

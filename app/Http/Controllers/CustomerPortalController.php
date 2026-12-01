@@ -42,7 +42,7 @@ class CustomerPortalController extends Controller
     {
         $perbaikan = Perbaikan::where('kode_akses', $kode)
             ->with(['kendaraan', 'customer', 'sa', 'tahap', 'targetTahaps', 'kerusakans', 'fotos',
-                'taksasiOrders.jenisAsuransi', 'logs' => fn ($q) => $q->whereNotNull('catatan_customer')->with('tahap')])
+                'taksasiOrder.jenisAsuransi', 'logs' => fn ($q) => $q->whereNotNull('catatan_customer')->with('tahap')])
             ->firstOrFail();
 
         return view('customer.progres', [

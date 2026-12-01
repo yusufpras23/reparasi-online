@@ -49,7 +49,7 @@
                             @csrf
                             <p class="font-semibold text-green-800">Serah terima mobil ke customer</p>
                             @if ($p->isAsuransi())
-                                <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="or_lunas" value="1"> OR {{ rupiah($p->totalOr()) }} sudah dibayar</label>
+                                <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="or_lunas" value="1"> OR {{ rupiah($p->nilaiOr()) }} sudah dibayar</label>
                             @endif
                             <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="surat_puas" value="1"> Surat puas sudah ditandatangani</label>
                             <button class="btn-wa w-full">Catat mobil keluar</button>
@@ -160,11 +160,9 @@
                 @if ($p->catatan)<p class="mt-3 rounded bg-slate-50 p-2 text-slate-600">{{ $p->catatan }}</p>@endif
             </div>
 
-            @foreach ($p->taksasiOrders as $to)
+            @if ($to = $p->taksasiOrder)
                 <div class="card text-sm">
-                    <h2 class="mb-2 font-bold">Taksasi Order {{ $p->taksasiOrders->count() > 1 ? $loop->iteration : '' }}
-                        @if (! $loop->first)<span class="badge bg-sky-50 text-sky-800">tambahan</span>@endif
-                    </h2>
+                    <h2 class="mb-2 font-bold">Taksasi Order</h2>
                     <dl class="grid grid-cols-2 gap-y-2">
                         <dt class="text-slate-500">Asuransi</dt><dd>{{ $to->jenisAsuransi?->nama }}</dd>
                         <dt class="text-slate-500">No. TO</dt><dd>{{ $to->no_to }}</dd>
@@ -178,9 +176,6 @@
                         <dt class="text-slate-500">OR</dt><dd>{{ rupiah($to->nilai_or) }}</dd>
                     </dl>
                 </div>
-            @endforeach
-            @if ($p->taksasiOrders->count() > 1)
-                <p class="-mt-2 px-1 text-sm">Total OR: <b>{{ rupiah($p->totalOr()) }}</b></p>
             @endif
 
             @if ($spkLain->isNotEmpty())
@@ -191,7 +186,7 @@
                             <li class="py-1.5">
                                 <a href="{{ route('spk.show', $s) }}" class="font-semibold text-brand-700 hover:underline">SPK {{ $s->no_spk }}</a>
                                 <span class="text-slate-500">· masuk {{ tgl($s->tgl_masuk) }}</span>
-                                <span class="block text-xs text-slate-500">{{ $s->isAsuransi() ? 'TO '.$s->taksasiOrders->pluck('no_to')->join(', ') : 'Umum' }} · {{ $s->status === 'proses' ? $s->tahap?->nama : $s->status_label }}</span>
+                                <span class="block text-xs text-slate-500">{{ $s->isAsuransi() ? 'TO '.$s->taksasiOrder?->no_to : 'Umum' }} · {{ $s->status === 'proses' ? $s->tahap?->nama : $s->status_label }}</span>
                             </li>
                         @endforeach
                     </ul>

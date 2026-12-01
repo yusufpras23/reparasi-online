@@ -84,12 +84,11 @@ return new class extends Migration
         });
 
         // Surat Permintaan Estimasi dari surveyor asuransi (diterbitkan di Merimen).
-        // Satu SPK bisa punya lebih dari satu TO (mis. TO awal + TO tambahan),
-        // dan satu mobil bisa punya banyak SPK & TO dari waktu ke waktu.
+        // Aturan: satu TO = satu SPK. Satu mobil bisa punya banyak TO/SPK (klaim berbeda).
         Schema::create('taksasi_orders', function (Blueprint $table) {
             $table->id();
             $table->foreignId('jenis_asuransi_id')->nullable()->constrained()->nullOnDelete();
-            $table->foreignId('perbaikan_id')->nullable()->constrained()->cascadeOnDelete();
+            $table->foreignId('perbaikan_id')->nullable()->unique()->constrained()->cascadeOnDelete();
             $table->foreignId('kendaraan_id')->nullable()->constrained()->nullOnDelete();
             $table->string('no_to', 50);
             $table->string('no_lks', 60)->nullable();
