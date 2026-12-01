@@ -42,11 +42,14 @@ class CustomerPortalController extends Controller
     {
         $perbaikan = Perbaikan::where('kode_akses', $kode)
             ->with(['kendaraan', 'customer', 'sa', 'tahap', 'targetTahaps', 'kerusakans', 'fotos',
-                'taksasiOrder.jenisAsuransi', 'logs' => fn ($q) => $q->whereNotNull('catatan_customer')->with('tahap')])
+                'taksasiOrders.jenisAsuransi', 'logs' => fn ($q) => $q->whereNotNull('catatan_customer')->with('tahap')])
             ->firstOrFail();
 
         return view('customer.progres', [
             'p' => $perbaikan,
+            // Mobil yang sama bisa punya beberapa SPK (mis. klaim lain / kunjungan sebelumnya).
+            // Hanya yang customer-nya sama, supaya pemilik lama/baru tidak saling melihat.
+            'spkLain' => $perbaikan->spkLainMobilIni()->where('customer_id', $perbaikan->customer_id)->load('tahap'),
             'tahaps' => Tahap::urut(),
         ]);
     }

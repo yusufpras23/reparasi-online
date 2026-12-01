@@ -30,7 +30,7 @@ Klaim → Surveyor terbitkan Taksasi Order (TO) di Merimen
 |---|---|
 | **Customer** (tanpa login) | Masukkan No. Polisi + No. SPK, atau buka link dari SA. Melihat: progres %, estimasi selesai, timeline 8 tahap dengan target & tanggal aktual, kabar terbaru, foto pengerjaan, rincian kerusakan, tombol WhatsApp ke SA. Pengerjaan umum: bisa menyetujui estimasi biaya. |
 | **Semua staf** (login) | Dashboard mobil per tahap (kartu kuning = telat), update tahap dari HP, upload foto (bisa langsung dari kamera), tulis catatan untuk customer. Semua tercatat siapa & kapan. Bila tahap lewat target, **wajib pilih alasan keterlambatan**. |
-| **SA** | Buat/ubah SPK (data mobil cukup diisi sekali; no polisi lama otomatis terisi), data TO, kerusakan per panel, estimasi biaya (umum). Tombol **Salin link** dan **Kirim link via WA** ke customer. Catat mobil keluar (OR lunas + surat puas). |
+| **SA** | Buat/ubah SPK (data mobil cukup diisi sekali; no polisi lama otomatis terisi), satu atau beberapa TO (TO awal + TO tambahan), kerusakan per panel, estimasi biaya (umum). Tombol **Salin link** dan **Kirim link via WA** ke customer. Catat mobil keluar (OR lunas + surat puas). |
 | **Kepala bengkel** | Revisi kerusakan, tetapkan estimasi final & target tanggal per tahap (ada tombol isi otomatis). **Laporan**: durasi aktual vs target per tahap, % telat, tahap paling sering molor, alasan keterlambatan terbanyak, mobil selesai estimasi vs aktual. |
 | **Admin** | Semua di atas + kelola pengguna, alasan keterlambatan, daftar asuransi, lama standar tiap tahap. |
 
@@ -122,8 +122,8 @@ php artisan tinker
 | `customers` | Pemilik / customer |
 | `kendaraans` | Data mobil (no polisi unik, ditulis sekali) |
 | `jenis_asuransis` | Asuransi rekanan (Aswata, dll) |
-| `taksasi_orders` | TO: no TO, no LKS, surveyor, cabang, tgl survey, tgl terbit, berlaku sampai, OR |
-| `perbaikans` | SPK: jenis (asuransi/umum), TO, SA, estimasi awal & final, tahap sekarang, status, kode akses customer, estimasi biaya & persetujuan |
+| `taksasi_orders` | TO: no TO, no LKS, surveyor, cabang, tgl survey, tgl terbit, berlaku sampai, OR. **Satu SPK bisa punya beberapa TO** (TO awal + tambahan) |
+| `perbaikans` | SPK (**satu mobil bisa punya banyak SPK**): jenis (asuransi/umum), SA, estimasi awal & final, tahap sekarang, status, kode akses customer, estimasi biaya & persetujuan |
 | `kerusakans` | Kerusakan per panel (perbaiki/ganti), sumber: TO / SA / kepala bengkel |
 | `tahaps` | Master 8 tahap (+ wajib foto, lama standar) |
 | `target_tahaps` | Target tanggal + aktual mulai/selesai per tahap per SPK |

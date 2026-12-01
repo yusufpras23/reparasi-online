@@ -51,7 +51,7 @@
                 </div>
                 <div>
                     <dt class="text-slate-500">Jenis pengerjaan</dt>
-                    <dd class="font-semibold">{{ $p->isAsuransi() ? 'Asuransi '.($p->taksasiOrder?->jenisAsuransi?->nama) : 'Umum' }}</dd>
+                    <dd class="font-semibold">{{ $p->isAsuransi() ? 'Asuransi '.$p->namaAsuransi() : 'Umum' }}</dd>
                 </div>
                 <div>
                     <dt class="text-slate-500">Service Advisor</dt>
@@ -61,8 +61,8 @@
             @if ($p->status === 'selesai')
                 <div class="mt-4 rounded-lg bg-green-50 p-3 text-sm text-green-800">
                     <b>Mobil Anda sudah selesai dan siap diambil.</b>
-                    @if ($p->isAsuransi() && $p->taksasiOrder?->nilai_or)
-                        Saat pengambilan, mohon siapkan pembayaran OR (risiko sendiri) sebesar <b>{{ rupiah($p->taksasiOrder->nilai_or) }}</b>.
+                    @if ($p->isAsuransi() && $p->totalOr())
+                        Saat pengambilan, mohon siapkan pembayaran OR (risiko sendiri) sebesar <b>{{ rupiah($p->totalOr()) }}</b>{{ $p->taksasiOrders->count() > 1 ? ' (total dari '.$p->taksasiOrders->count().' TO)' : '' }}.
                     @endif
                 </div>
             @endif
@@ -119,6 +119,23 @@
                     <img :src="lihat?.url" class="max-h-[80vh] max-w-full rounded">
                     <p class="mt-2 text-sm text-white" x-text="lihat?.ket"></p>
                 </div>
+            </div>
+        @endif
+
+        @if ($spkLain->isNotEmpty())
+            <div class="card">
+                <h2 class="mb-1 font-bold">SPK Lain untuk {{ $p->kendaraan->no_polisi }}</h2>
+                <p class="mb-3 text-sm text-slate-500">Mobil ini punya pengerjaan lain di Auto Look.</p>
+                <ul class="divide-y divide-slate-100 text-sm">
+                    @foreach ($spkLain as $s)
+                        <li>
+                            <a href="{{ route('customer.progres', $s->kode_akses) }}" class="flex items-center justify-between py-2 hover:text-brand-700">
+                                <span>SPK {{ $s->no_spk }} <span class="text-slate-500">· masuk {{ tgl($s->tgl_masuk) }}</span></span>
+                                <span class="badge bg-slate-100 text-slate-700">{{ $s->status === 'proses' ? $s->tahap?->nama : $s->status_label }}</span>
+                            </a>
+                        </li>
+                    @endforeach
+                </ul>
             </div>
         @endif
 

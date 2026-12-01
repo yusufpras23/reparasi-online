@@ -51,24 +51,20 @@ class DatabaseSeeder extends Seeder
                 [['Pintu Depan Kanan', 'perbaiki'], ['Spion Kanan', 'ganti']]],
             ['B 3344 DEF', 'Honda Brio Satya E', 'Kuning', '2020', 'Rina Marlina', '081311110007', 'asuransi', 20, 'keluar', false,
                 [['Bumper Depan', 'perbaiki'], ['Kap Mesin', 'perbaiki']]],
+            // Mobil yang sama dengan contoh pertama: SPK lama yang sudah keluar (1 mobil bisa banyak SPK).
+            ['B 1377 CZL', 'Honda HRV RU1 1.5 E CVT', 'Abu Abu Baja Metalik', '2019', 'PT Mustika Karya Anugrah', '081311110001', 'umum', 90, 'keluar', false,
+                [['Pintu Belakang Kiri', 'perbaiki']]],
         ];
 
         foreach ($contoh as $i => [$nopol, $merk, $warna, $tahun, $nama, $hp, $jenis, $masuk, $kodeTahap, $telat, $rusak]) {
-            $cust = Customer::create(['nama' => $nama, 'no_hp' => $hp, 'alamat' => 'Jakarta']);
-            $mobil = Kendaraan::create(['customer_id' => $cust->id, 'no_polisi' => $nopol, 'merk_tipe' => $merk, 'warna' => $warna, 'tahun' => $tahun]);
+            $cust = Customer::firstOrCreate(['nama' => $nama], ['no_hp' => $hp, 'alamat' => 'Jakarta']);
+            $mobil = Kendaraan::firstOrCreate(['no_polisi' => $nopol], ['customer_id' => $cust->id, 'merk_tipe' => $merk, 'warna' => $warna, 'tahun' => $tahun]);
             $tglMasuk = $hari(-$masuk);
-
-            $to = $jenis === 'asuransi' ? TaksasiOrder::create([
-                'jenis_asuransi_id' => $aswata->id, 'kendaraan_id' => $mobil->id,
-                'no_to' => (string) (3353788 + $i), 'no_lks' => '087.3003.301.2026.'.str_pad((string) (954 + $i), 6, '0', STR_PAD_LEFT).'.00',
-                'surveyor' => 'Dwi Ary Wibowo', 'cabang' => 'JCC', 'tgl_survey' => $tglMasuk->copy()->subDays(2),
-                'tgl_terbit' => $tglMasuk->copy()->subDay(), 'berlaku_sampai' => $tglMasuk->copy()->addDays(30), 'nilai_or' => 300000,
-            ]) : null;
 
             $p = Perbaikan::create([
                 'no_spk' => (string) (39907 + $i),
                 'kendaraan_id' => $mobil->id, 'customer_id' => $cust->id,
-                'jenis_pengerjaan' => $jenis, 'taksasi_order_id' => $to?->id, 'sa_id' => $sa->id,
+                'jenis_pengerjaan' => $jenis, 'sa_id' => $sa->id,
                 'tgl_masuk' => $tglMasuk,
                 'estimasi_selesai_awal' => $tglMasuk->copy()->addDays(7),
                 'estimasi_biaya' => $jenis === 'umum' ? 1750000 + $i * 250000 : null,
@@ -76,6 +72,19 @@ class DatabaseSeeder extends Seeder
             ]);
             // Kode akses tetap supaya mudah dicoba: link /progres/DEMO0001 dst.
             $p->update(['kode_akses' => 'DEMO'.str_pad((string) ($i + 1), 4, '0', STR_PAD_LEFT)]);
+
+            if ($jenis === 'asuransi') {
+                $buatTo = fn (int $n, int $or) => TaksasiOrder::create([
+                    'perbaikan_id' => $p->id, 'jenis_asuransi_id' => $aswata->id, 'kendaraan_id' => $mobil->id,
+                    'no_to' => (string) (3353788 + $i * 10 + $n), 'no_lks' => '087.3003.301.2026.'.str_pad((string) (954 + $i), 6, '0', STR_PAD_LEFT).'.00',
+                    'surveyor' => 'Dwi Ary Wibowo', 'cabang' => 'JCC', 'tgl_survey' => $tglMasuk->copy()->subDays(2 - $n * 3),
+                    'tgl_terbit' => $tglMasuk->copy()->subDay()->addDays($n * 3), 'berlaku_sampai' => $tglMasuk->copy()->addDays(30), 'nilai_or' => $or,
+                ]);
+                $buatTo(0, 300000);
+                if ($i === 0) {
+                    $buatTo(1, 300000); // contoh TO tambahan (kerusakan tambahan disetujui asuransi)
+                }
+            }
 
             foreach ($rusak as [$panel, $tindakan]) {
                 $p->kerusakans()->create(['panel' => $panel, 'tindakan' => $tindakan, 'sumber' => $jenis === 'asuransi' ? 'to' : 'sa']);

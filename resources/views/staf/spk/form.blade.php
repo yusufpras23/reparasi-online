@@ -2,7 +2,6 @@
     $edit = $p->exists;
     $k = $p->kendaraan;
     $c = $p->customer;
-    $to = $p->taksasiOrder;
     $v = fn ($field, $default = null) => old($field, $default);
     $d = fn ($date) => $date?->format('Y-m-d');
 @endphp
@@ -61,27 +60,45 @@
             </div>
         </div>
 
-        <div class="card space-y-4" x-show="jenis === 'asuransi'" x-cloak>
-            <h2 class="font-bold">3. Taksasi Order (TO) dari Asuransi</h2>
-            <div class="grid gap-4 sm:grid-cols-3">
-                <div>
-                    <label class="label">Asuransi *</label>
-                    <select name="jenis_asuransi_id" class="input" :required="jenis === 'asuransi'">
-                        <option value="">- pilih -</option>
-                        @foreach ($asuransis as $a)
-                            <option value="{{ $a->id }}" @selected($v('jenis_asuransi_id', $to?->jenis_asuransi_id) == $a->id)>{{ $a->nama }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div><label class="label">No. TO *</label><input name="no_to" value="{{ $v('no_to', $to?->no_to) }}" class="input" :required="jenis === 'asuransi'"></div>
-                <div><label class="label">No. LKS</label><input name="no_lks" value="{{ $v('no_lks', $to?->no_lks) }}" class="input"></div>
-                <div><label class="label">Surveyor</label><input name="surveyor" value="{{ $v('surveyor', $to?->surveyor) }}" class="input"></div>
-                <div><label class="label">Cabang</label><input name="cabang" value="{{ $v('cabang', $to?->cabang) }}" class="input"></div>
-                <div><label class="label">OR / Risiko Sendiri (Rp)</label><input type="number" min="0" step="1000" name="nilai_or" value="{{ $v('nilai_or', $to?->nilai_or) }}" class="input"></div>
-                <div><label class="label">Tgl Survey</label><input type="date" name="tgl_survey" value="{{ $v('tgl_survey', $d($to?->tgl_survey)) }}" class="input"></div>
-                <div><label class="label">Tgl Terbit TO</label><input type="date" name="tgl_terbit" value="{{ $v('tgl_terbit', $d($to?->tgl_terbit)) }}" class="input"></div>
-                <div><label class="label">TO Berlaku Sampai</label><input type="date" name="berlaku_sampai" value="{{ $v('berlaku_sampai', $d($to?->berlaku_sampai)) }}" class="input"></div>
+        <div class="card space-y-4" x-show="jenis === 'asuransi'" x-cloak
+             x-data="{
+                 tos: @js($toAwal),
+                 baru() { return { id: null, jenis_asuransi_id: @js($asuransis->count() === 1 ? $asuransis->first()->id : ''), no_to: '', no_lks: '', surveyor: '', cabang: '', nilai_or: '', tgl_survey: '', tgl_terbit: '', berlaku_sampai: '' } },
+                 init() { if (this.tos.length === 0) this.tos.push(this.baru()) }
+             }">
+            <div>
+                <h2 class="font-bold">3. Taksasi Order (TO) dari Asuransi</h2>
+                <p class="text-sm text-slate-500">Bila ada TO tambahan (mis. kerusakan tambahan disetujui asuransi), klik "+ Tambah TO".</p>
             </div>
+            <template x-for="(t, i) in tos" :key="i">
+                <div class="rounded-lg border border-slate-200 p-3">
+                    <div class="mb-3 flex items-center justify-between">
+                        <span class="font-semibold" x-text="i === 0 ? 'TO 1' : 'TO ' + (i + 1) + ' (tambahan)'"></span>
+                        <button type="button" x-show="tos.length > 1" @click="tos.splice(i, 1)" class="text-sm text-red-600 hover:underline">Hapus TO ini</button>
+                    </div>
+                    <input type="hidden" :name="`to[${i}][id]`" :value="t.id ?? ''">
+                    <div class="grid gap-4 sm:grid-cols-3">
+                        <div>
+                            <label class="label">Asuransi *</label>
+                            <select :name="`to[${i}][jenis_asuransi_id]`" x-model="t.jenis_asuransi_id" class="input" :required="jenis === 'asuransi'">
+                                <option value="">- pilih -</option>
+                                @foreach ($asuransis as $a)
+                                    <option value="{{ $a->id }}">{{ $a->nama }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div><label class="label">No. TO *</label><input :name="`to[${i}][no_to]`" x-model="t.no_to" class="input" :required="jenis === 'asuransi'"></div>
+                        <div><label class="label">No. LKS</label><input :name="`to[${i}][no_lks]`" x-model="t.no_lks" class="input"></div>
+                        <div><label class="label">Surveyor</label><input :name="`to[${i}][surveyor]`" x-model="t.surveyor" class="input"></div>
+                        <div><label class="label">Cabang</label><input :name="`to[${i}][cabang]`" x-model="t.cabang" class="input"></div>
+                        <div><label class="label">OR / Risiko Sendiri (Rp)</label><input type="number" min="0" step="1000" :name="`to[${i}][nilai_or]`" x-model="t.nilai_or" class="input"></div>
+                        <div><label class="label">Tgl Survey</label><input type="date" :name="`to[${i}][tgl_survey]`" x-model="t.tgl_survey" class="input"></div>
+                        <div><label class="label">Tgl Terbit TO</label><input type="date" :name="`to[${i}][tgl_terbit]`" x-model="t.tgl_terbit" class="input"></div>
+                        <div><label class="label">TO Berlaku Sampai</label><input type="date" :name="`to[${i}][berlaku_sampai]`" x-model="t.berlaku_sampai" class="input"></div>
+                    </div>
+                </div>
+            </template>
+            <button type="button" @click="tos.push(baru())" class="btn-secondary">+ Tambah TO</button>
         </div>
 
         <div class="card space-y-4">

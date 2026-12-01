@@ -43,22 +43,6 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        // Surat Permintaan Estimasi dari surveyor asuransi (diterbitkan di Merimen).
-        Schema::create('taksasi_orders', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('jenis_asuransi_id')->nullable()->constrained()->nullOnDelete();
-            $table->foreignId('kendaraan_id')->nullable()->constrained()->nullOnDelete();
-            $table->string('no_to', 50);
-            $table->string('no_lks', 60)->nullable();
-            $table->string('surveyor')->nullable();
-            $table->string('cabang')->nullable();
-            $table->date('tgl_survey')->nullable();
-            $table->date('tgl_terbit')->nullable();
-            $table->date('berlaku_sampai')->nullable();
-            $table->unsignedBigInteger('nilai_or')->default(0); // Own Risk / risiko sendiri (Rp)
-            $table->timestamps();
-        });
-
         // Master 8 tahap pengerjaan.
         Schema::create('tahaps', function (Blueprint $table) {
             $table->id();
@@ -84,7 +68,6 @@ return new class extends Migration
             $table->foreignId('kendaraan_id')->constrained()->restrictOnDelete();
             $table->foreignId('customer_id')->nullable()->constrained()->nullOnDelete();
             $table->string('jenis_pengerjaan', 10)->default('asuransi'); // asuransi | umum
-            $table->foreignId('taksasi_order_id')->nullable()->constrained()->nullOnDelete();
             $table->foreignId('sa_id')->nullable()->constrained('users')->nullOnDelete();
             $table->date('tgl_masuk');
             $table->date('estimasi_selesai_awal')->nullable();   // ditulis SA
@@ -97,6 +80,25 @@ return new class extends Migration
             $table->timestamp('disetujui_customer_at')->nullable();
             $table->text('catatan')->nullable(); // catatan internal
             $table->timestamp('tgl_keluar')->nullable();
+            $table->timestamps();
+        });
+
+        // Surat Permintaan Estimasi dari surveyor asuransi (diterbitkan di Merimen).
+        // Satu SPK bisa punya lebih dari satu TO (mis. TO awal + TO tambahan),
+        // dan satu mobil bisa punya banyak SPK & TO dari waktu ke waktu.
+        Schema::create('taksasi_orders', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('jenis_asuransi_id')->nullable()->constrained()->nullOnDelete();
+            $table->foreignId('perbaikan_id')->nullable()->constrained()->cascadeOnDelete();
+            $table->foreignId('kendaraan_id')->nullable()->constrained()->nullOnDelete();
+            $table->string('no_to', 50);
+            $table->string('no_lks', 60)->nullable();
+            $table->string('surveyor')->nullable();
+            $table->string('cabang')->nullable();
+            $table->date('tgl_survey')->nullable();
+            $table->date('tgl_terbit')->nullable();
+            $table->date('berlaku_sampai')->nullable();
+            $table->unsignedBigInteger('nilai_or')->default(0); // Own Risk / risiko sendiri (Rp)
             $table->timestamps();
         });
 
@@ -149,8 +151,8 @@ return new class extends Migration
 
     public function down(): void
     {
-        foreach (['fotos', 'log_progres', 'target_tahaps', 'kerusakans', 'perbaikans', 'alasan_keterlambatans',
-            'tahaps', 'taksasi_orders', 'jenis_asuransis', 'kendaraans', 'customers'] as $t) {
+        foreach (['fotos', 'log_progres', 'target_tahaps', 'kerusakans', 'taksasi_orders', 'perbaikans',
+            'alasan_keterlambatans', 'tahaps', 'jenis_asuransis', 'kendaraans', 'customers'] as $t) {
             Schema::dropIfExists($t);
         }
     }

@@ -12,7 +12,7 @@
             <p class="text-sm text-slate-500">{{ $p->kendaraan->merk_tipe }} · {{ $p->kendaraan->warna }} · SPK {{ $p->no_spk }}</p>
             <div class="mt-2 flex flex-wrap gap-2">
                 <span class="badge bg-brand-50 text-brand-800">{{ $p->status === 'proses' ? 'Tahap: '.$p->tahap?->nama : $p->status_label }}</span>
-                <span class="badge {{ $p->isAsuransi() ? 'bg-sky-50 text-sky-800' : 'bg-purple-50 text-purple-800' }}">{{ $p->isAsuransi() ? 'Asuransi '.$p->taksasiOrder?->jenisAsuransi?->nama : 'Umum' }}</span>
+                <span class="badge {{ $p->isAsuransi() ? 'bg-sky-50 text-sky-800' : 'bg-purple-50 text-purple-800' }}">{{ $p->isAsuransi() ? 'Asuransi '.$p->namaAsuransi() : 'Umum' }}</span>
                 @if ($p->isTahapTelat())<span class="badge bg-amber-100 text-amber-800">Tahap lewat target</span>@endif
                 @if ($p->isLewatEstimasi())<span class="badge bg-red-100 text-red-700">Lewat estimasi selesai</span>@endif
             </div>
@@ -49,7 +49,7 @@
                             @csrf
                             <p class="font-semibold text-green-800">Serah terima mobil ke customer</p>
                             @if ($p->isAsuransi())
-                                <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="or_lunas" value="1"> OR {{ rupiah($p->taksasiOrder?->nilai_or) }} sudah dibayar</label>
+                                <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="or_lunas" value="1"> OR {{ rupiah($p->totalOr()) }} sudah dibayar</label>
                             @endif
                             <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="surat_puas" value="1"> Surat puas sudah ditandatangani</label>
                             <button class="btn-wa w-full">Catat mobil keluar</button>
@@ -160,9 +160,11 @@
                 @if ($p->catatan)<p class="mt-3 rounded bg-slate-50 p-2 text-slate-600">{{ $p->catatan }}</p>@endif
             </div>
 
-            @if ($to = $p->taksasiOrder)
+            @foreach ($p->taksasiOrders as $to)
                 <div class="card text-sm">
-                    <h2 class="mb-2 font-bold">Taksasi Order</h2>
+                    <h2 class="mb-2 font-bold">Taksasi Order {{ $p->taksasiOrders->count() > 1 ? $loop->iteration : '' }}
+                        @if (! $loop->first)<span class="badge bg-sky-50 text-sky-800">tambahan</span>@endif
+                    </h2>
                     <dl class="grid grid-cols-2 gap-y-2">
                         <dt class="text-slate-500">Asuransi</dt><dd>{{ $to->jenisAsuransi?->nama }}</dd>
                         <dt class="text-slate-500">No. TO</dt><dd>{{ $to->no_to }}</dd>
@@ -175,6 +177,24 @@
                         <dd class="{{ $to->berlaku_sampai?->isPast() ? 'text-red-600' : '' }}">{{ tgl($to->berlaku_sampai) }}</dd>
                         <dt class="text-slate-500">OR</dt><dd>{{ rupiah($to->nilai_or) }}</dd>
                     </dl>
+                </div>
+            @endforeach
+            @if ($p->taksasiOrders->count() > 1)
+                <p class="-mt-2 px-1 text-sm">Total OR: <b>{{ rupiah($p->totalOr()) }}</b></p>
+            @endif
+
+            @if ($spkLain->isNotEmpty())
+                <div class="card text-sm">
+                    <h2 class="mb-2 font-bold">SPK Lain Mobil Ini ({{ $spkLain->count() }})</h2>
+                    <ul class="divide-y divide-slate-100">
+                        @foreach ($spkLain as $s)
+                            <li class="py-1.5">
+                                <a href="{{ route('spk.show', $s) }}" class="font-semibold text-brand-700 hover:underline">SPK {{ $s->no_spk }}</a>
+                                <span class="text-slate-500">· masuk {{ tgl($s->tgl_masuk) }}</span>
+                                <span class="block text-xs text-slate-500">{{ $s->isAsuransi() ? 'TO '.$s->taksasiOrders->pluck('no_to')->join(', ') : 'Umum' }} · {{ $s->status === 'proses' ? $s->tahap?->nama : $s->status_label }}</span>
+                            </li>
+                        @endforeach
+                    </ul>
                 </div>
             @endif
 

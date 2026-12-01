@@ -21,7 +21,7 @@ class Perbaikan extends Model
     public const JENIS = ['asuransi' => 'Asuransi', 'umum' => 'Umum (non-asuransi)'];
 
     protected $fillable = [
-        'no_spk', 'kendaraan_id', 'customer_id', 'jenis_pengerjaan', 'taksasi_order_id', 'sa_id',
+        'no_spk', 'kendaraan_id', 'customer_id', 'jenis_pengerjaan', 'sa_id',
         'tgl_masuk', 'estimasi_selesai_awal', 'estimasi_selesai_final', 'estimasi_final_oleh',
         'tahap_id', 'status', 'kode_akses', 'estimasi_biaya', 'disetujui_customer_at', 'catatan', 'tgl_keluar',
     ];
@@ -68,9 +68,10 @@ class Perbaikan extends Model
         return $this->belongsTo(Customer::class);
     }
 
-    public function taksasiOrder()
+    /** Satu SPK bisa punya beberapa TO (TO awal + TO tambahan). */
+    public function taksasiOrders()
     {
-        return $this->belongsTo(TaksasiOrder::class);
+        return $this->hasMany(TaksasiOrder::class)->orderBy('id');
     }
 
     public function sa()
@@ -108,6 +109,25 @@ class Perbaikan extends Model
     public function isAsuransi(): bool
     {
         return $this->jenis_pengerjaan === 'asuransi';
+    }
+
+    /** Total OR (risiko sendiri) dari semua TO di SPK ini. */
+    public function totalOr(): int
+    {
+        return (int) $this->taksasiOrders->sum('nilai_or');
+    }
+
+    /** Nama asuransi dari TO, mis. "Aswata". */
+    public function namaAsuransi(): string
+    {
+        return $this->taksasiOrders->map(fn ($to) => $to->jenisAsuransi?->nama)->filter()->unique()->join(', ');
+    }
+
+    /** SPK lain untuk mobil yang sama (terbaru dulu). */
+    public function spkLainMobilIni()
+    {
+        return static::where('kendaraan_id', $this->kendaraan_id)->whereKeyNot($this->id)
+            ->latest('tgl_masuk')->latest('id')->get();
     }
 
     public function estimasiSelesai(): ?Carbon

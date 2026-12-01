@@ -34,4 +34,9 @@ class Kendaraan extends Model
     {
         return $this->hasMany(Perbaikan::class);
     }
+
+    public function taksasiOrders()
+    {
+        return $this->hasMany(TaksasiOrder::class);
+    }
 }
