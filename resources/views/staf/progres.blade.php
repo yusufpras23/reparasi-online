@@ -1,8 +1,7 @@
 @php($tt = $p->targetUntuk($p->tahap_id))
-<x-staf title="Update Tahap">
+<x-staf title="Update Tahap" :subtitle="$p->kendaraan->no_polisi.' · SPK '.$p->no_spk">
     <a href="{{ route('spk.show', $p) }}" class="text-sm text-brand-700 hover:underline">&larr; Kembali ke SPK</a>
-    <h1 class="mb-1 mt-1 text-xl font-bold">Update Tahap · {{ $p->kendaraan->no_polisi }}</h1>
-    <p class="mb-4 text-sm text-slate-500">Sekarang: <b>{{ $p->tahap?->nama ?? 'Belum mulai' }}</b>
+    <p class="mb-4 mt-1 text-sm text-slate-500">Sekarang: <b>{{ $p->tahap?->nama ?? 'Belum mulai' }}</b>
         @if ($tt?->target_selesai) · target {{ tgl($tt->target_selesai) }} @endif
     </p>
 

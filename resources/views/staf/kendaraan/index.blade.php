@@ -1,5 +1,4 @@
-<x-staf title="Kendaraan">
-    <h1 class="mb-4 text-xl font-bold">Kendaraan</h1>
+<x-staf title="Kendaraan" subtitle="Data mobil dan riwayat klaim (TO & SPK) per mobil">
     <form class="mb-4 flex gap-2">
         <input name="q" value="{{ $q }}" class="input" placeholder="Cari no polisi, merk, atau nama pemilik..." autofocus>
         <button class="btn-secondary shrink-0">Cari</button>

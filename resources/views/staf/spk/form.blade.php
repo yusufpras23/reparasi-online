@@ -6,8 +6,7 @@
     $v = fn ($field, $default = null) => old($field, $default);
     $d = fn ($date) => $date?->format('Y-m-d');
 @endphp
-<x-staf :title="$edit ? 'Ubah SPK' : 'SPK Baru'">
-    <h1 class="mb-4 text-xl font-bold">{{ $edit ? 'Ubah SPK '.$p->no_spk : 'Buat SPK Baru' }}</h1>
+<x-staf :title="$edit ? 'Ubah SPK '.$p->no_spk : 'Buat SPK Baru'" subtitle="Data mobil, customer, Taksasi Order, dan kerusakan per panel">
 
     <form method="POST" enctype="multipart/form-data" action="{{ $edit ? route('spk.update', $p) : route('spk.store') }}"
           x-data="{

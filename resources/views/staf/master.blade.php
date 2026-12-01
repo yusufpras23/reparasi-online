@@ -1,5 +1,4 @@
-<x-staf title="Master Data">
-    <h1 class="mb-4 text-xl font-bold">Master Data</h1>
+<x-staf title="Master Data" subtitle="Alasan keterlambatan, asuransi rekanan, dan lama standar tiap tahap">
     <div class="grid gap-4 lg:grid-cols-3">
         <div class="card">
             <h2 class="mb-3 font-bold">Alasan Keterlambatan</h2>

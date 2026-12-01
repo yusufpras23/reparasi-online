@@ -1,7 +1,6 @@
-<x-staf title="Atur Target">
+<x-staf title="Cek Ulang & Atur Target" :subtitle="$p->kendaraan->no_polisi.' · SPK '.$p->no_spk">
     <a href="{{ route('spk.show', $p) }}" class="text-sm text-brand-700 hover:underline">&larr; Kembali ke SPK</a>
-    <h1 class="mb-1 mt-1 text-xl font-bold">Cek Ulang & Atur Target · {{ $p->kendaraan->no_polisi }}</h1>
-    <p class="mb-4 text-sm text-slate-500">Masuk {{ tgl($p->tgl_masuk) }} · estimasi awal SA: {{ tgl($p->estimasi_selesai_awal) }}</p>
+    <p class="mb-4 mt-1 text-sm text-slate-500">Masuk {{ tgl($p->tgl_masuk) }} · estimasi awal SA: {{ tgl($p->estimasi_selesai_awal) }}</p>
 
     <form method="POST" action="{{ route('target.update', $p) }}" class="space-y-4"
           x-data="{

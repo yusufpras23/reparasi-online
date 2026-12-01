@@ -1,5 +1,4 @@
 <x-staf :title="$u->exists ? 'Ubah Pengguna' : 'Tambah Pengguna'">
-    <h1 class="mb-4 text-xl font-bold">{{ $u->exists ? 'Ubah Pengguna' : 'Tambah Pengguna' }}</h1>
     <form method="POST" action="{{ $u->exists ? route('users.update', $u) : route('users.store') }}" class="card max-w-lg space-y-4">
         @csrf
         @if ($u->exists) @method('PUT') @endif

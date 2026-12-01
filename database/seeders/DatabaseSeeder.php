@@ -27,9 +27,9 @@ class DatabaseSeeder extends Seeder
         Model::unguard(); // supaya created_at contoh bisa diisi mundur
 
         $admin = User::create(['name' => 'Admin Bengkel', 'username' => 'admin', 'role' => 'admin', 'no_hp' => '081200000001', 'password' => 'password']);
-        $sa = User::create(['name' => 'Yusuf (SA)', 'username' => 'sa', 'role' => 'sa', 'no_hp' => '081200000002', 'password' => 'password']);
-        $kabeng = User::create(['name' => 'Pak Darto (Kepala Bengkel)', 'username' => 'kabeng', 'role' => 'kepala_bengkel', 'no_hp' => '081200000003', 'password' => 'password']);
-        $staf = User::create(['name' => 'Andi (Staf)', 'username' => 'staf', 'role' => 'staf', 'no_hp' => '081200000004', 'password' => 'password']);
+        $sa = User::create(['name' => 'Yusuf', 'username' => 'sa', 'role' => 'sa', 'no_hp' => '081200000002', 'password' => 'password']);
+        $kabeng = User::create(['name' => 'Pak Darto', 'username' => 'kabeng', 'role' => 'kepala_bengkel', 'no_hp' => '081200000003', 'password' => 'password']);
+        $staf = User::create(['name' => 'Andi', 'username' => 'staf', 'role' => 'staf', 'no_hp' => '081200000004', 'password' => 'password']);
 
         $aswata = JenisAsuransi::where('nama', 'Aswata')->first();
         $tahap = Tahap::orderBy('urutan')->get()->keyBy('kode');

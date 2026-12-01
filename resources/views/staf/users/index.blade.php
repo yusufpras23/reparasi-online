@@ -1,6 +1,6 @@
-<x-staf title="Pengguna">
+<x-staf title="Pengguna" subtitle="Akun staf yang bisa login dan perannya">
     <div class="mb-4 flex items-center justify-between">
-        <h1 class="text-xl font-bold">Pengguna</h1>
+        <span></span>
         <a href="{{ route('users.create') }}" class="btn-primary">+ Tambah</a>
     </div>
     <div class="card overflow-x-auto !p-0">

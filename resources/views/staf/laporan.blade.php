@@ -1,5 +1,4 @@
-<x-staf title="Laporan">
-    <h1 class="mb-4 text-xl font-bold">Laporan Ketepatan Waktu</h1>
+<x-staf title="Laporan" subtitle="Ketepatan waktu: durasi aktual vs target per tahap dan alasan keterlambatan">
     <form class="mb-5 flex flex-wrap items-end gap-2">
         <div><label class="label">Dari</label><input type="date" name="dari" value="{{ $dari->format('Y-m-d') }}" class="input"></div>
         <div><label class="label">Sampai</label><input type="date" name="sampai" value="{{ $sampai->format('Y-m-d') }}" class="input"></div>

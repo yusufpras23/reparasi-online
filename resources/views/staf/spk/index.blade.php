@@ -1,6 +1,6 @@
-<x-staf title="Daftar SPK">
+<x-staf title="Daftar SPK" subtitle="Semua SPK — cari berdasarkan no polisi, no SPK, merk, atau nama customer">
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h1 class="text-xl font-bold">Daftar SPK</h1>
+        <span></span>
         @if (auth()->user()->bisaKelolaSpk())
             <a href="{{ route('spk.create') }}" class="btn-primary">+ SPK Baru</a>
         @endif

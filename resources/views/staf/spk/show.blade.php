@@ -4,11 +4,11 @@
     $waCust = \App\Models\Perbaikan::nomorWa($p->customer?->no_hp);
     $pesanCust = "Halo {$p->customer?->nama}, berikut link untuk memantau progres perbaikan mobil {$p->kendaraan->no_polisi} di Auto Look:\n{$p->link_customer}\n\nTerima kasih.";
 @endphp
-<x-staf :title="$p->kendaraan->no_polisi">
+<x-staf title="Detail SPK" :subtitle="'SPK '.$p->no_spk.' · '.$p->customer?->nama">
     <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
             <a href="{{ route('dashboard') }}" class="text-sm text-brand-700 hover:underline">&larr; Dashboard</a>
-            <h1 class="text-2xl font-black tracking-wide">{{ $p->kendaraan->no_polisi }}</h1>
+            <h2 class="text-2xl font-black tracking-wide">{{ $p->kendaraan->no_polisi }}</h2>
             <a href="{{ route('kendaraan.show', $p->kendaraan) }}" class="text-sm text-brand-700 hover:underline">Lihat semua klaim mobil ini &rarr;</a>
             <p class="text-sm text-slate-500">{{ $p->kendaraan->merk_tipe }} · {{ $p->kendaraan->warna }} · SPK {{ $p->no_spk }}</p>
             <div class="mt-2 flex flex-wrap gap-2">

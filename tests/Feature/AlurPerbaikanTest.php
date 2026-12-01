@@ -226,7 +226,7 @@ class AlurPerbaikanTest extends TestCase
     {
         $this->seed();
         $admin = User::where('username', 'admin')->first();
-        $this->actingAs($admin)->get(route('dashboard'))->assertOk()->assertSee('TELAT');
+        $this->actingAs($admin)->get(route('dashboard'))->assertOk()->assertSee('Lewat Target')->assertSee('Telat');
         $this->actingAs($admin)->get(route('laporan'))->assertOk()->assertSee('Per Tahap');
         $this->actingAs($admin)->get(route('master'))->assertOk();
         $this->actingAs($admin)->get(route('users.index'))->assertOk();

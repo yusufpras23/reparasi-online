@@ -1,10 +1,10 @@
-<x-staf :title="$k->no_polisi">
+<x-staf title="Detail Kendaraan" :subtitle="$k->no_polisi.' · '.$k->merk_tipe">
     <a href="{{ route('kendaraan.index') }}" class="text-sm text-brand-700 hover:underline">&larr; Daftar kendaraan</a>
 
     <div class="card mt-2 mb-4">
         <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
-                <h1 class="text-2xl font-black tracking-wide">{{ $k->no_polisi }}</h1>
+                <h2 class="text-2xl font-black tracking-wide">{{ $k->no_polisi }}</h2>
                 <p class="text-slate-500">{{ $k->merk_tipe }}</p>
             </div>
             @if (auth()->user()->bisaKelolaSpk())
