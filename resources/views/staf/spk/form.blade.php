@@ -12,7 +12,7 @@
     <form method="POST" enctype="multipart/form-data" action="{{ $edit ? route('spk.update', $p) : route('spk.store') }}"
           x-data="{
               jenis: @js($v('jenis_pengerjaan', $p->jenis_pengerjaan)),
-              nopol: @js($v('no_polisi', $k?->no_polisi)),
+              nopol: @js($v('no_polisi', $k?->no_polisi ?? request('no_polisi'))),
               info: '',
               async cari() {
                   if (!this.nopol || {{ $edit ? 'true' : 'false' }}) return;
@@ -27,7 +27,7 @@
                       this.$refs.alamat.value = data.customer.alamat ?? '';
                   }
               }
-          }" class="space-y-4">
+          }" x-init="if (nopol && !@js($edit) && !@js((bool) old('no_polisi'))) cari()" class="space-y-4">
         @csrf
         @if ($edit) @method('PUT') @endif
 

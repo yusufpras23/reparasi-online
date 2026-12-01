@@ -76,11 +76,7 @@ class PerbaikanController extends Controller
         $perbaikan->load(['kendaraan', 'customer', 'sa', 'tahap', 'targetTahaps', 'kerusakans', 'fotos.user', 'fotos.tahap',
             'taksasiOrder.jenisAsuransi', 'logs.user', 'logs.tahap', 'logs.alasan']);
 
-        return view('staf.spk.show', [
-            'p' => $perbaikan,
-            'tahaps' => Tahap::urut(),
-            'spkLain' => $perbaikan->spkLainMobilIni()->load(['tahap', 'taksasiOrder']),
-        ]);
+        return view('staf.spk.show', ['p' => $perbaikan, 'tahaps' => Tahap::urut()]);
     }
 
     public function edit(Perbaikan $perbaikan)

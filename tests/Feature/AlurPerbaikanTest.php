@@ -212,7 +212,10 @@ class AlurPerbaikanTest extends TestCase
         $this->assertCount(2, $p1->kendaraan->taksasiOrders);
         $this->assertCount(2, $p1->kendaraan->perbaikans);
 
-        $this->actingAs($sa)->get(route('spk.show', $p1))->assertSee('SPK 40001')->assertSee('TO TO-2');
+        // Halaman kendaraan: satu mobil, tabel semua klaim.
+        $this->actingAs($sa)->get(route('kendaraan.index', ['q' => 'b1377']))->assertSee('B 1377 CZL')->assertSee('2 klaim');
+        $this->actingAs($sa)->get(route('kendaraan.show', $p1->kendaraan_id))
+            ->assertSeeInOrder(['TO-2', '40001', 'TO-1A', '39907']);
         auth()->logout();
         $this->get(route('customer.progres', $p2->kode_akses))->assertSee('SPK 39907');
         $this->post(route('customer.cari'), ['no_polisi' => 'B 1377 CZL', 'no_spk' => '40001'])

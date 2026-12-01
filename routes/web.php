@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CustomerPortalController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\KendaraanController;
 use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\MasterController;
 use App\Http\Controllers\PerbaikanController;
@@ -39,6 +40,9 @@ Route::middleware('auth')->prefix('staf')->group(function () {
         Route::post('/spk/{perbaikan}/keluar', [PerbaikanController::class, 'keluar'])->name('spk.keluar');
         Route::get('/kendaraan/cari', [PerbaikanController::class, 'cariKendaraan'])->name('kendaraan.cari');
     });
+
+    Route::get('/kendaraan', [KendaraanController::class, 'index'])->name('kendaraan.index');
+    Route::get('/kendaraan/{kendaraan}', [KendaraanController::class, 'show'])->whereNumber('kendaraan')->name('kendaraan.show');
 
     Route::get('/spk/{perbaikan}', [PerbaikanController::class, 'show'])->name('spk.show');
     Route::get('/spk/{perbaikan}/tahap', [ProgresController::class, 'formTahap'])->name('progres.form');

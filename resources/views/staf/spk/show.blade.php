@@ -9,6 +9,7 @@
         <div>
             <a href="{{ route('dashboard') }}" class="text-sm text-brand-700 hover:underline">&larr; Dashboard</a>
             <h1 class="text-2xl font-black tracking-wide">{{ $p->kendaraan->no_polisi }}</h1>
+            <a href="{{ route('kendaraan.show', $p->kendaraan) }}" class="text-sm text-brand-700 hover:underline">Lihat semua klaim mobil ini &rarr;</a>
             <p class="text-sm text-slate-500">{{ $p->kendaraan->merk_tipe }} · {{ $p->kendaraan->warna }} · SPK {{ $p->no_spk }}</p>
             <div class="mt-2 flex flex-wrap gap-2">
                 <span class="badge bg-brand-50 text-brand-800">{{ $p->status === 'proses' ? 'Tahap: '.$p->tahap?->nama : $p->status_label }}</span>
@@ -175,21 +176,6 @@
                         <dd class="{{ $to->berlaku_sampai?->isPast() ? 'text-red-600' : '' }}">{{ tgl($to->berlaku_sampai) }}</dd>
                         <dt class="text-slate-500">OR</dt><dd>{{ rupiah($to->nilai_or) }}</dd>
                     </dl>
-                </div>
-            @endif
-
-            @if ($spkLain->isNotEmpty())
-                <div class="card text-sm">
-                    <h2 class="mb-2 font-bold">SPK Lain Mobil Ini ({{ $spkLain->count() }})</h2>
-                    <ul class="divide-y divide-slate-100">
-                        @foreach ($spkLain as $s)
-                            <li class="py-1.5">
-                                <a href="{{ route('spk.show', $s) }}" class="font-semibold text-brand-700 hover:underline">SPK {{ $s->no_spk }}</a>
-                                <span class="text-slate-500">· masuk {{ tgl($s->tgl_masuk) }}</span>
-                                <span class="block text-xs text-slate-500">{{ $s->isAsuransi() ? 'TO '.$s->taksasiOrder?->no_to : 'Umum' }} · {{ $s->status === 'proses' ? $s->tahap?->nama : $s->status_label }}</span>
-                            </li>
-                        @endforeach
-                    </ul>
                 </div>
             @endif
 

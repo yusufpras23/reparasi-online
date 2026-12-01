@@ -4,6 +4,7 @@
 @endphp
 <a href="{{ route('dashboard') }}" class="block rounded px-3 py-2 {{ $link('dashboard') }}">Dashboard</a>
 <a href="{{ route('spk.index') }}" class="block rounded px-3 py-2 {{ $link('spk.index') }}">Daftar SPK</a>
+<a href="{{ route('kendaraan.index') }}" class="block rounded px-3 py-2 {{ $link('kendaraan.*') }}">Kendaraan</a>
 @if ($u->bisaKelolaSpk())
     <a href="{{ route('spk.create') }}" class="block rounded px-3 py-2 {{ $link('spk.create') }}">+ SPK Baru</a>
 @endif
