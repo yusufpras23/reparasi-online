@@ -12,7 +12,13 @@
 <x-layouts.dasar :title="'Progres '.$p->kendaraan->no_polisi">
     <div class="bg-brand-900 px-4 pb-20 pt-6 text-white">
         <div class="mx-auto max-w-2xl">
-            <a href="{{ route('customer.form') }}" class="text-sm text-brand-100 hover:underline">&larr; Cek mobil lain</a>
+            <div class="flex items-center justify-between">
+                <a href="{{ route('customer.form') }}" class="text-sm text-brand-100 hover:underline">&larr; Cek mobil lain</a>
+                <span class="flex items-center gap-2 text-sm font-semibold">
+                    <img src="{{ asset('images/logo-192.png') }}" alt="Logo Auto Look" class="h-9 w-9 rounded-full bg-white">
+                    Auto Look
+                </span>
+            </div>
             <div class="mt-3 flex items-start justify-between gap-3">
                 <div>
                     <p class="text-sm text-brand-100">{{ $p->kendaraan->merk_tipe }} {{ $p->kendaraan->warna ? '· '.$p->kendaraan->warna : '' }}</p>

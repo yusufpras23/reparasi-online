@@ -12,7 +12,7 @@
     --color-brand-600: #4f46e5;
     --color-brand-700: #4338ca;
     --color-brand-800: #3730a3;
-    --color-brand-900: #312e81;
+    --color-brand-900: #001a5d; /* biru tua logo Auto Look */
 }
 
 [x-cloak] { display: none !important; }

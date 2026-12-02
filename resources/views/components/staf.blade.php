@@ -10,10 +10,10 @@
         <aside :style="menu && 'translate: 0 0'"
                class="fixed inset-y-0 left-0 z-50 flex w-64 -translate-x-full flex-col border-r border-slate-200 bg-white transition-transform lg:translate-x-0">
             <a href="{{ route('dashboard') }}" class="flex items-center gap-3 px-6 py-6">
-                <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-violet-600 text-sm font-black text-white shadow-sm">AL</span>
+                <img src="{{ asset('images/logo-192.png') }}" alt="Logo Auto Look" class="h-11 w-11 shrink-0 rounded-full ring-1 ring-slate-200">
                 <span class="leading-tight">
                     <span class="block font-bold text-slate-900">Auto Look</span>
-                    <span class="block text-xs text-slate-400">Cek Progres · v1</span>
+                    <span class="block text-xs text-slate-400">Body Specialist</span>
                 </span>
             </a>
             <nav class="flex-1 space-y-1 overflow-y-auto px-3">

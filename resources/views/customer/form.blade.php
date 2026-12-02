@@ -1,6 +1,6 @@
 <x-layouts.dasar title="Cek Progres Perbaikan">
     <div class="bg-brand-900 px-4 pb-24 pt-10 text-center text-white">
-        <div class="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-xl font-black text-brand-900">AL</div>
+        <img src="{{ asset('images/logo-192.png') }}" alt="Logo Auto Look" class="mx-auto mb-3 h-24 w-24 rounded-full bg-white shadow-lg ring-4 ring-white/20">
         <h1 class="text-2xl font-bold">Cek Progres Perbaikan Mobil</h1>
         <p class="mt-1 text-brand-100">Auto Look Body Specialist</p>
     </div>

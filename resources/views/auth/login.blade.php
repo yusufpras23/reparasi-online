@@ -2,7 +2,7 @@
     <div class="flex min-h-screen items-center justify-center px-4">
         <div class="w-full max-w-sm">
             <div class="mb-6 text-center">
-                <div class="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-900 text-xl font-black text-white">AL</div>
+                <img src="{{ asset('images/logo-192.png') }}" alt="Logo Auto Look" class="mx-auto mb-3 h-24 w-24 rounded-full bg-white shadow-sm ring-1 ring-slate-200">
                 <h1 class="text-xl font-bold">Panel Staf Auto Look</h1>
                 <p class="text-sm text-slate-500">Masuk untuk update progres mobil</p>
             </div>
