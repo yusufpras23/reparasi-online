@@ -41,6 +41,7 @@ class DatabaseSeeder extends Seeder
             $cust = Customer::firstOrCreate(['nama' => $nama], ['no_hp' => $hp, 'alamat' => 'Jakarta']);
             $mobil = Kendaraan::firstOrCreate(['no_polisi' => $nopol], ['customer_id' => $cust->id, 'merk_tipe' => $merk, 'warna' => $warna, 'tahun' => $tahun]);
             $tglMasuk = $hari(-$masuk);
+            mt_srand(crc32($nopol)); // jam pindah tahap sama untuk semua SPK satu mobil
 
             $p = Perbaikan::create([
                 'no_spk' => (string) $noSpk,
@@ -120,7 +121,7 @@ class DatabaseSeeder extends Seeder
                 if ($tt->fresh()->isTelat()) {
                     $p->logs()->create(['user_id' => $staf->id, 'tahap_id' => $t->id, 'aksi' => 'catatan',
                         'catatan_customer' => 'Ada sedikit keterlambatan, mohon maaf atas ketidaknyamanannya.',
-                        'alasan_keterlambatan_id' => [1, 5, 6][$i % 3], 'created_at' => $selesai]);
+                        'alasan_keterlambatan_id' => [1, 5, 6][crc32($nopol) % 3], 'created_at' => $selesai]);
                 }
                 $jam = $selesai->copy();
             }
@@ -223,11 +224,8 @@ class DatabaseSeeder extends Seeder
                 if (mt_rand(1, 10) <= 5) {
                     $rusak[] = [$ganti[mt_rand(0, count($ganti) - 1)], 'ganti'];
                 }
-                // SPK kedua/ketiga di mobil yang sama sedikit tertinggal tahapnya.
+                // SPK-SPK satu mobil masuk bersamaan dan berjalan bersama (tahap & status sama).
                 $kode = $m['kode'];
-                if ($k > 0 && $kode && ! in_array($kode, ['selesai', 'keluar', 'bongkar'], true)) {
-                    $kode = 'ketok';
-                }
                 $spk[] = [$no++, $m['nopol'], $m['mk'], $m['warna'], $m['th'], $m['nama'], $m['hp'], $jenis, $m['masuk'], $kode, $m['telat'], $rusak];
             }
         }
