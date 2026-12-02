@@ -18,7 +18,7 @@ class KendaraanController extends Controller
             ->withCount('perbaikans')
             ->when($q, function ($query) use ($q) {
                 $nopol = Kendaraan::normalisasiNoPolisi($q);
-                $query->where(fn ($w) => $w->where('no_polisi', 'like', "%{$nopol}%")
+                $query->where(fn ($w) => $w->where('no_polisi', 'like', "%{$nopol}%")->orWhereRaw("REPLACE(no_polisi, ' ', '') LIKE ?", ['%'.str_replace(' ', '', strtoupper($q)).'%'])
                     ->orWhere('no_polisi', 'like', "%{$q}%")
                     ->orWhere('merk_tipe', 'like', "%{$q}%")
                     ->orWhereHas('customer', fn ($c) => $c->where('nama', 'like', "%{$q}%")));

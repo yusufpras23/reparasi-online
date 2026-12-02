@@ -23,7 +23,7 @@ class PerbaikanController extends Controller
             ->when($q, function ($query) use ($q) {
                 $nopol = Kendaraan::normalisasiNoPolisi($q);
                 $query->where(fn ($w) => $w->where('no_spk', 'like', "%{$q}%")
-                    ->orWhereHas('kendaraan', fn ($k) => $k->where('no_polisi', 'like', "%{$nopol}%")->orWhere('merk_tipe', 'like', "%{$q}%"))
+                    ->orWhereHas('kendaraan', fn ($k) => $k->where('no_polisi', 'like', "%{$nopol}%")->orWhereRaw("REPLACE(no_polisi, ' ', '') LIKE ?", ['%'.str_replace(' ', '', strtoupper($q)).'%'])->orWhere('merk_tipe', 'like', "%{$q}%"))
                     ->orWhereHas('customer', fn ($c) => $c->where('nama', 'like', "%{$q}%")));
             })
             ->when($status === 'aktif', fn ($w) => $w->whereIn('status', ['menunggu', 'proses', 'selesai']))

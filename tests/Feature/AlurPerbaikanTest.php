@@ -214,6 +214,10 @@ class AlurPerbaikanTest extends TestCase
 
         // Halaman kendaraan: satu mobil, tabel semua klaim.
         $this->actingAs($sa)->get(route('kendaraan.index', ['q' => 'b1377']))->assertSee('B 1377 CZL')->assertSee('2 klaim');
+        // Ketik tanpa spasi / huruf kecil / sebagian tetap ketemu.
+        $this->actingAs($sa)->get(route('kendaraan.index', ['q' => '1377czl']))->assertSee('B 1377 CZL');
+        $this->actingAs($sa)->get(route('spk.index', ['q' => 'B1377CZL', 'status' => 'semua']))->assertSee('B 1377 CZL');
+        $this->post(route('customer.cari'), ['no_polisi' => ' b1377czl ', 'no_spk' => '40001'])->assertRedirect();
         $this->actingAs($sa)->get(route('kendaraan.show', $p1->kendaraan_id))
             ->assertSeeInOrder(['TO-2', '40001', 'TO-1A', '39907']);
         auth()->logout();

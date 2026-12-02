@@ -33,7 +33,7 @@
     <div class="relative mt-6 rounded-[28px] bg-white/90 shadow-[0_20px_60px_-24px_rgba(15,23,42,0.25)] backdrop-blur" x-data="{
             q: '', jenis: '', telat: false,
             cocok(teks, jenis, telat) {
-                if (this.q && !teks.includes(this.q.toLowerCase())) return false;
+                if (this.q && !teks.replaceAll(' ', '').includes(this.q.toLowerCase().replaceAll(' ', ''))) return false;
                 if (this.jenis && !jenis.split(' ').includes(this.jenis)) return false;
                 if (this.telat && !telat) return false;
                 return true;
