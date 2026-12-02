@@ -3,7 +3,7 @@
     $berikut = $p->tahapBerikutnya();
     $grup = $p->bareng();
     $waCust = \App\Models\Perbaikan::nomorWa($p->customer?->no_hp);
-    $pesanCust = "Halo {$p->customer?->nama}, berikut link untuk memantau progres perbaikan mobil {$p->kendaraan->no_polisi} di Auto Look:\n{$p->link_customer}\n\nTerima kasih.";
+    $pesanCust = "Halo {$p->customer?->nama}, mobil {$p->kendaraan->no_polisi} sudah kami terima di Auto Look dengan No. SPK ".$grup->pluck('no_spk')->join(' & ').".\n\nProgres perbaikan bisa dipantau di link berikut:\n{$p->link_customer}\n\nAtau buka halaman cek progres lalu masukkan No. Polisi dan No. SPK di atas. Terima kasih.";
 @endphp
 <x-staf title="Detail SPK" :subtitle="'SPK '.$p->no_spk.' · '.$p->customer?->nama">
     <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
