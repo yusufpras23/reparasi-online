@@ -79,7 +79,9 @@ Klik dua kali **`jalankan.bat`**, biarkan jendelanya terbuka, lalu buka browser:
 | `kabeng` | Kepala Bengkel |
 | `staf` | Staf / Mekanik |
 
-**Coba sebagai customer:** No. Polisi `B 1377 CZL` + No. SPK `39907`, atau buka http://127.0.0.1:8000/progres/DEMO0001
+**Data contoh:** 40 mobil (15 sedang dikerjakan, 10 siap diambil, 15 sudah diambil), 48 SPK. Beberapa mobil punya lebih dari 1 SPK dengan nomor urut, mis. `B 123 AWS` punya SPK 112 & 113. Untuk mengulang data contoh dari awal, klik dua kali **`reset-data-contoh.bat`** (semua data yang ada akan dihapus).
+
+**Coba sebagai customer:** No. Polisi `B 123 AWS` + No. SPK `112`, atau buka http://127.0.0.1:8000/progres/DEMO0001
 
 ### Mencoba dari HP (satu jaringan WiFi dengan laptop)
 

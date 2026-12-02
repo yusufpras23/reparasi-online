@@ -35,39 +35,20 @@ class DatabaseSeeder extends Seeder
         $tahap = Tahap::orderBy('urutan')->get()->keyBy('kode');
         $hari = fn (int $n) => Carbon::today()->addDays($n);
 
-        // [nopol, merk, warna, tahun, customer, hp, jenis, masuk(hari lalu), tahap sekarang, telat?, kerusakan]
-        $contoh = [
-            ['B 1377 CZL', 'Honda HRV RU1 1.5 E CVT', 'Abu Abu Baja Metalik', '2019', 'PT Mustika Karya Anugrah', '081311110001', 'asuransi', 6, 'cat', false,
-                [['Bumper Depan', 'perbaiki'], ['Handle Pintu Depan Kiri', 'ganti'], ['Kaca Pintu Depan LH', 'ganti'], ['Pintu Depan RH', 'perbaiki'], ['Quarter Panel LH', 'perbaiki'], ['Spion LH', 'ganti']]],
-            ['B 1360 JPA', 'Mercedes-Benz C200', 'Hitam', '2020', 'Antonius R.A.', '081311110002', 'asuransi', 9, 'dempul', true,
-                [['Bumper Depan', 'perbaiki'], ['Grill Depan', 'ganti'], ['Cover Bawah Bumper Depan', 'ganti']]],
-            ['B 2045 TKS', 'Toyota Avanza 1.3 G', 'Putih', '2021', 'Siti Rahmawati', '081311110003', 'umum', 3, 'ketok', false,
-                [['Pintu Belakang Kanan', 'perbaiki'], ['Fender Belakang Kanan', 'perbaiki']]],
-            ['B 1890 KLM', 'Toyota Innova Reborn 2.4 V', 'Silver', '2018', 'Budi Santoso', '081311110004', 'asuransi', 12, 'finishing', true,
-                [['Kap Mesin', 'perbaiki'], ['Fender Depan Kiri', 'perbaiki'], ['Lampu Depan Kiri', 'ganti']]],
-            ['B 1122 ABC', 'Daihatsu Xenia 1.3 R', 'Merah', '2017', 'Dewi Lestari', '081311110005', 'umum', 1, null, false,
-                [['Bumper Belakang', 'perbaiki']]],
-            ['B 2233 XYZ', 'Mitsubishi Xpander Ultimate', 'Hitam', '2022', 'CV Sinar Jaya', '081311110006', 'asuransi', 8, 'selesai', false,
-                [['Pintu Depan Kanan', 'perbaiki'], ['Spion Kanan', 'ganti']]],
-            ['B 3344 DEF', 'Honda Brio Satya E', 'Kuning', '2020', 'Rina Marlina', '081311110007', 'asuransi', 20, 'keluar', false,
-                [['Bumper Depan', 'perbaiki'], ['Kap Mesin', 'perbaiki']]],
-            // Mobil yang sama dengan contoh pertama: klaim lama (TO & SPK lain) yang sudah keluar.
-            ['B 1377 CZL', 'Honda HRV RU1 1.5 E CVT', 'Abu Abu Baja Metalik', '2019', 'PT Mustika Karya Anugrah', '081311110001', 'asuransi', 90, 'keluar', false,
-                [['Pintu Belakang Kiri', 'perbaiki']]],
-        ];
+        $contoh = $this->daftarContoh();
 
-        foreach ($contoh as $i => [$nopol, $merk, $warna, $tahun, $nama, $hp, $jenis, $masuk, $kodeTahap, $telat, $rusak]) {
+        foreach ($contoh as $i => [$noSpk, $nopol, $merk, $warna, $tahun, $nama, $hp, $jenis, $masuk, $kodeTahap, $telat, $rusak]) {
             $cust = Customer::firstOrCreate(['nama' => $nama], ['no_hp' => $hp, 'alamat' => 'Jakarta']);
             $mobil = Kendaraan::firstOrCreate(['no_polisi' => $nopol], ['customer_id' => $cust->id, 'merk_tipe' => $merk, 'warna' => $warna, 'tahun' => $tahun]);
             $tglMasuk = $hari(-$masuk);
 
             $p = Perbaikan::create([
-                'no_spk' => (string) (39907 + $i),
+                'no_spk' => (string) $noSpk,
                 'kendaraan_id' => $mobil->id, 'customer_id' => $cust->id,
                 'jenis_pengerjaan' => $jenis, 'sa_id' => $sa->id,
                 'tgl_masuk' => $tglMasuk,
                 'estimasi_selesai_awal' => $tglMasuk->copy()->addDays(7),
-                'estimasi_biaya' => $jenis === 'umum' ? 1750000 + $i * 250000 : null,
+                'estimasi_biaya' => $jenis === 'umum' ? 1500000 + ($i % 12) * 250000 : null,
                 'disetujui_customer_at' => $jenis === 'umum' && $kodeTahap ? $tglMasuk : null,
             ]);
             // Kode akses tetap supaya mudah dicoba: link /progres/DEMO0001 dst.
@@ -153,8 +134,105 @@ class DatabaseSeeder extends Seeder
             ]);
         }
 
+        // 2 mobil baru saja selesai hari ini, supaya kartu "Selesai Hari Ini" terisi.
+        Perbaikan::where('status', 'selesai')->latest('tgl_masuk')->take(2)->get()->each(function (Perbaikan $p) use ($tahap) {
+            $p->targetUntuk($tahap['selesai'])?->update(['mulai_at' => now()->subHour(), 'selesai_at' => now()->subHour()]);
+        });
+
         $this->command?->info('Data contoh siap. Login: admin / sa / kabeng / staf, password: password');
-        $this->command?->info('Contoh link customer: '.url('/progres/DEMO0001').'  (atau cek dengan No Polisi B 1377 CZL + No SPK 39907)');
+        $this->command?->info('Data: 40 mobil (15 dikerjakan, 10 siap diambil, 15 sudah diambil), '.count($contoh).' SPK.');
+        $this->command?->info('Contoh cek customer: No Polisi B 123 AWS + No SPK 112, atau '.url('/progres/DEMO0001'));
+    }
+
+    /**
+     * 40 mobil contoh: 15 sedang dikerjakan, 10 selesai (siap diambil), 15 sudah diambil.
+     * Beberapa mobil punya lebih dari 1 SPK dengan nomor urut (mis. B 123 AWS: SPK 152 & 153).
+     * Hasil: daftar SPK [no_spk, nopol, merk, warna, tahun, customer, hp, jenis, masuk(hari lalu), tahap, telat?, kerusakan],
+     * urut dari SPK paling baru supaya DEMO0001 = SPK terbaru.
+     */
+    private function daftarContoh(): array
+    {
+        mt_srand(2026);
+        $merk = [
+            ['Toyota Avanza 1.3 G', '2021'], ['Toyota Innova Reborn 2.4 V', '2019'], ['Honda HRV 1.5 E CVT', '2019'], ['Honda Brio Satya E', '2020'],
+            ['Mitsubishi Xpander Ultimate', '2022'], ['Daihatsu Xenia 1.3 R', '2017'], ['Suzuki Ertiga GX', '2020'], ['Toyota Fortuner 2.4 VRZ', '2021'],
+            ['Honda CR-V 1.5 Turbo', '2020'], ['Mercedes-Benz C200', '2020'], ['Toyota Rush 1.5 S', '2019'], ['Daihatsu Terios R', '2021'],
+            ['Nissan Livina VL', '2019'], ['Wuling Almaz', '2022'], ['Hyundai Creta Prime', '2023'], ['Toyota Yaris GR Sport', '2021'],
+            ['Mazda CX-5 Elite', '2020'], ['Honda Jazz RS', '2018'], ['Toyota Calya G', '2020'], ['Suzuki XL7 Alpha', '2022'],
+        ];
+        $warna = ['Putih', 'Hitam', 'Silver', 'Abu Abu Metalik', 'Merah', 'Biru Tua', 'Putih Mutiara', 'Coklat'];
+        $nama = [
+            'PT Mustika Karya Anugrah', 'Antonius R.A.', 'Siti Rahmawati', 'Budi Santoso', 'Dewi Lestari', 'CV Sinar Jaya', 'Rina Marlina', 'Hendra Wijaya',
+            'Agus Salim', 'Fitri Handayani', 'PT Cahaya Logistik', 'Yohanes Kurniawan', 'Maria Ulfa', 'Bambang Sutrisno', 'Lina Kartika', 'Rudi Hartono',
+            'Sri Wahyuni', 'Teguh Prasetyo', 'Nurul Hidayah', 'PT Delta Sarana', 'Andreas Gunawan', 'Wulan Sari', 'Dimas Pratama', 'Yuliana Putri',
+            'Fajar Nugroho', 'Ratna Dewi', 'Heru Saputra', 'Indah Permata', 'CV Maju Bersama', 'Joko Susilo', 'Kevin Tanoto', 'Lestari Ningsih',
+            'Michael Halim', 'Nadia Safitri', 'Oki Setiawan', 'Putri Ayu', 'Rizky Ramadhan', 'Sinta Bella', 'Tono Sudarmo', 'Vivi Anggraini',
+        ];
+        $panel = ['Bumper Depan', 'Bumper Belakang', 'Kap Mesin', 'Fender Depan Kiri', 'Fender Depan Kanan', 'Pintu Depan Kiri', 'Pintu Depan Kanan',
+            'Pintu Belakang Kiri', 'Pintu Belakang Kanan', 'Quarter Panel Kiri', 'Quarter Panel Kanan', 'Pintu Bagasi', 'Atap'];
+        $ganti = ['Spion Kiri', 'Spion Kanan', 'Lampu Depan Kiri', 'Lampu Depan Kanan', 'Stop Lamp Kiri', 'Grill Depan', 'Handle Pintu Depan Kiri', 'Emblem Belakang'];
+        $huruf = ['ABC', 'TKS', 'KLM', 'JPA', 'XYZ', 'DEF', 'CZL', 'RTY', 'NBV', 'QWE', 'UIO', 'PLK', 'MNB', 'HGF', 'SDA', 'ZXC', 'WER', 'TYU', 'GHJ', 'BNM'];
+
+        // Tahap untuk 15 mobil yang sedang dikerjakan (null = menunggu, target belum diatur).
+        $tahapProses = [null, 'bongkar', 'bongkar', 'ketok', 'ketok', 'ketok', 'dempul', 'dempul', 'cat', 'cat', 'cat', 'poles', 'poles', 'cuci', 'finishing'];
+        $mulaiTahap = ['bongkar' => 0, 'ketok' => 1, 'dempul' => 3, 'cat' => 4, 'poles' => 6, 'cuci' => 7, 'finishing' => 7];
+        $telatProses = [3, 6, 9, 12]; // indeks mobil proses yang lewat target
+
+        $mobil = [];
+        for ($m = 0; $m < 40; $m++) {
+            [$mk, $th] = $merk[$m % count($merk)];
+            $nopol = $m === 0 ? 'B 123 AWS' : 'B '.(1000 + mt_rand(0, 8999)).' '.$huruf[$m % count($huruf)];
+            if ($m < 15) {
+                $kode = $tahapProses[$m];
+                $telat = in_array($m, $telatProses, true);
+                $masuk = $kode ? $mulaiTahap[$kode] + mt_rand(0, 1) + ($telat ? 3 : 0) : 0;
+            } elseif ($m < 25) {
+                $kode = 'selesai';
+                $telat = false;
+                $masuk = 8 + mt_rand(0, 5);
+            } else {
+                $kode = 'keluar';
+                $telat = $m % 4 === 0;
+                $masuk = 15 + ($m - 25) * 5 + mt_rand(0, 3);
+            }
+            // Jumlah SPK per mobil: beberapa mobil 2 SPK, satu mobil 3 SPK (klaim berbeda, masuk bersamaan).
+            $jumlahSpk = in_array($m, [0, 4, 17, 26, 30, 33], true) ? 2 : ($m === 36 ? 3 : 1);
+            $mobil[] = compact('nopol', 'mk', 'th', 'kode', 'telat', 'masuk', 'jumlahSpk') + [
+                'warna' => $warna[$m % count($warna)],
+                'nama' => $nama[$m],
+                'hp' => '0813'.str_pad((string) (11110001 + $m), 8, '0', STR_PAD_LEFT),
+            ];
+        }
+        // B 123 AWS: sedang di tahap Cat, 2 SPK.
+        $mobil[0]['kode'] = 'cat';
+        $mobil[0]['masuk'] = 5;
+        $mobil[8]['kode'] = null;
+        $mobil[8]['masuk'] = 0;
+
+        // Nomor SPK urut sesuai tanggal masuk (paling lama = nomor terkecil).
+        usort($mobil, fn ($a, $b) => $b['masuk'] <=> $a['masuk']);
+        $spk = [];
+        $no = 75; // supaya B 123 AWS dapat SPK 112 & 113 (sesuai contoh)
+        foreach ($mobil as $m) {
+            for ($k = 0; $k < $m['jumlahSpk']; $k++) {
+                $jenis = (mt_rand(1, 10) <= 7 || $k > 0) ? 'asuransi' : 'umum';
+                $rusak = [];
+                foreach ((array) array_rand(array_flip($panel), mt_rand(1, 3)) as $pn) {
+                    $rusak[] = [$pn, 'perbaiki'];
+                }
+                if (mt_rand(1, 10) <= 5) {
+                    $rusak[] = [$ganti[mt_rand(0, count($ganti) - 1)], 'ganti'];
+                }
+                // SPK kedua/ketiga di mobil yang sama sedikit tertinggal tahapnya.
+                $kode = $m['kode'];
+                if ($k > 0 && $kode && ! in_array($kode, ['selesai', 'keluar', 'bongkar'], true)) {
+                    $kode = 'ketok';
+                }
+                $spk[] = [$no++, $m['nopol'], $m['mk'], $m['warna'], $m['th'], $m['nama'], $m['hp'], $jenis, $m['masuk'], $kode, $m['telat'], $rusak];
+            }
+        }
+
+        return array_reverse($spk);
     }
 
     /** Buat gambar contoh (SVG) supaya galeri foto tidak kosong. */
