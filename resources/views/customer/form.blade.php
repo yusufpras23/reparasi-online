@@ -51,7 +51,6 @@
                     <span class="bg-hero flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-sm font-bold text-white">2</span>
                     <div class="min-w-0 flex-1">
                         <label for="no_spk" class="font-semibold">Nomor SPK</label>
-                        <p class="text-xs text-slate-400">dikirim Service Advisor lewat WhatsApp</p>
                         <input id="no_spk" name="no_spk" value="{{ old('no_spk') }}" class="input mt-2 !py-3 text-base" placeholder="Contoh: 112" inputmode="numeric" required>
                     </div>
                 </div>
