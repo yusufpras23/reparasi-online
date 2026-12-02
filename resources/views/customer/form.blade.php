@@ -1,6 +1,3 @@
-@php
-    $waBengkel = \App\Models\Perbaikan::nomorWa(config('bengkel.wa'));
-@endphp
 <x-layouts.dasar title="Cek Progres Perbaikan">
     <div class="relative min-h-screen overflow-hidden bg-[#f4f6fb]">
         {{-- Latar gradasi atas --}}
@@ -89,12 +86,6 @@
                         <p class="truncate text-xs text-slate-400">{{ config('bengkel.alamat') }}</p>
                     @endif
                 </div>
-                @if ($waBengkel)
-                    <a href="https://wa.me/{{ $waBengkel }}?text={{ rawurlencode('Halo Auto Look, saya ingin bertanya tentang perbaikan mobil saya.') }}" target="_blank" rel="noopener"
-                       class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-500 text-white shadow-lg shadow-emerald-500/30 hover:bg-emerald-600" aria-label="WhatsApp bengkel">
-                        <x-ikon n="wa" class="h-5 w-5" />
-                    </a>
-                @endif
             </div>
         </div>
     </div>
