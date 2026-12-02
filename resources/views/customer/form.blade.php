@@ -77,15 +77,16 @@
             </div>
 
             {{-- Info bengkel --}}
-            <div class="mt-4 flex items-center gap-3 rounded-[24px] bg-white p-4 shadow-sm">
-                <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-slate-100 text-slate-500"><x-ikon n="lokasi" class="h-5 w-5" /></span>
-                <div class="min-w-0 flex-1 text-sm">
-                    <p class="font-semibold">Bengkel Auto Look</p>
-                    <p class="text-xs text-slate-500">{{ config('bengkel.jam_buka') }}</p>
-                    @if (config('bengkel.alamat'))
-                        <p class="truncate text-xs text-slate-400">{{ config('bengkel.alamat') }}</p>
-                    @endif
-                </div>
+            <div class="mt-4 rounded-2xl bg-white px-4 py-3.5 text-center shadow-sm">
+                <p class="text-sm font-semibold text-slate-800">Bengkel Auto Look</p>
+                <p class="mt-0.5 flex items-center justify-center gap-1.5 text-xs text-slate-500">
+                    <x-ikon n="jam" class="h-3.5 w-3.5" /> {{ config('bengkel.jam_buka') }}
+                </p>
+                @if (config('bengkel.alamat'))
+                    <p class="mt-0.5 flex items-center justify-center gap-1.5 text-xs text-slate-400">
+                        <x-ikon n="lokasi" class="h-3.5 w-3.5" /> {{ config('bengkel.alamat') }}
+                    </p>
+                @endif
             </div>
         </div>
     </div>
