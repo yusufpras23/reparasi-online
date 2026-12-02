@@ -1,6 +1,7 @@
 @php
     $u = auth()->user();
     $berikut = $p->tahapBerikutnya();
+    $grup = $p->bareng();
     $waCust = \App\Models\Perbaikan::nomorWa($p->customer?->no_hp);
     $pesanCust = "Halo {$p->customer?->nama}, berikut link untuk memantau progres perbaikan mobil {$p->kendaraan->no_polisi} di Auto Look:\n{$p->link_customer}\n\nTerima kasih.";
 @endphp
@@ -28,6 +29,20 @@
         </div>
     </div>
 
+    @if ($grup->count() > 1)
+        <div class="mb-4 flex flex-wrap items-center gap-2 rounded-2xl bg-brand-50 p-4 text-sm text-brand-900">
+            <x-ikon n="spk" class="h-5 w-5 shrink-0 text-brand-600" />
+            <span>Mobil ini punya <b>{{ $grup->count() }} SPK</b> yang dikerjakan bersama. Update tahap, foto, catatan, target, dan mobil keluar otomatis berlaku untuk semuanya:</span>
+            @foreach ($grup as $g)
+                @if ($g->is($p))
+                    <span class="badge bg-brand-600 text-white">SPK {{ $g->no_spk }}</span>
+                @else
+                    <a href="{{ route('spk.show', $g) }}" class="badge bg-white text-brand-700 shadow-sm hover:bg-brand-100">SPK {{ $g->no_spk }} &rarr;</a>
+                @endif
+            @endforeach
+        </div>
+    @endif
+
     @if (! $p->estimasi_selesai_final && $p->status !== 'keluar')
         <div class="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
             Estimasi final & target per tahap belum diatur kepala bengkel.
@@ -49,8 +64,14 @@
                         <form method="POST" action="{{ route('spk.keluar', $p) }}" class="space-y-2 rounded-lg bg-green-50 p-3">
                             @csrf
                             <p class="font-semibold text-green-800">Serah terima mobil ke customer</p>
-                            @if ($p->isAsuransi())
-                                <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="or_lunas" value="1"> OR {{ rupiah($p->nilaiOr()) }} sudah dibayar</label>
+                            @if ($grup->count() > 1)
+                                <p class="text-xs text-green-800">Berlaku untuk SPK {{ $grup->pluck('no_spk')->join(', ', ' & ') }}.</p>
+                            @endif
+                            @php
+                                $totalOr = $grup->sum(fn ($g) => $g->isAsuransi() ? (int) $g->nilaiOr() : 0);
+                            @endphp
+                            @if ($grup->contains(fn ($g) => $g->isAsuransi()))
+                                <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="or_lunas" value="1"> OR {{ rupiah($totalOr) }} sudah dibayar</label>
                             @endif
                             <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="surat_puas" value="1"> Surat puas sudah ditandatangani</label>
                             <button class="btn-wa w-full">Catat mobil keluar</button>

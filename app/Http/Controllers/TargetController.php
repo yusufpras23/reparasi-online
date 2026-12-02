@@ -41,28 +41,33 @@ class TargetController extends Controller
 
         DB::transaction(function () use ($perbaikan, $data) {
             $lama = $perbaikan->estimasi_selesai_final;
-            $perbaikan->update([
-                'estimasi_selesai_final' => $data['estimasi_selesai_final'],
-                'estimasi_final_oleh' => auth()->id(),
-            ]);
 
-            foreach (Tahap::urut() as $tahap) {
-                $tgl = $tahap->isSelesai() ? $data['estimasi_selesai_final'] : ($data['target'][$tahap->id] ?? null);
-                $perbaikan->targetTahaps()->updateOrCreate(['tahap_id' => $tahap->id], ['target_selesai' => $tgl]);
-            }
-
+            // Kerusakan per SPK (tiap TO punya rincian sendiri).
             PerbaikanController::gantiKerusakan($perbaikan, $data['kerusakan'] ?? [], 'kepala_bengkel');
 
-            $tgl = $perbaikan->estimasi_selesai_final->translatedFormat('d F Y');
-            $perbaikan->logs()->create([
-                'user_id' => auth()->id(),
-                'tahap_id' => $perbaikan->tahap_id,
-                'aksi' => 'target',
-                'catatan_customer' => $data['catatan_customer']
-                    ?? ($lama && ! $lama->equalTo($perbaikan->estimasi_selesai_final)
-                        ? "Estimasi selesai diperbarui menjadi {$tgl}."
-                        : "Pemeriksaan kepala bengkel selesai. Estimasi selesai {$tgl}."),
-            ]);
+            // Estimasi & target tahap berlaku untuk semua SPK mobil ini yang dikerjakan bersama.
+            foreach ($perbaikan->bareng()->where('status', '!=', 'keluar') as $p) {
+                $p->update([
+                    'estimasi_selesai_final' => $data['estimasi_selesai_final'],
+                    'estimasi_final_oleh' => auth()->id(),
+                ]);
+
+                foreach (Tahap::urut() as $tahap) {
+                    $tgl = $tahap->isSelesai() ? $data['estimasi_selesai_final'] : ($data['target'][$tahap->id] ?? null);
+                    $p->targetTahaps()->updateOrCreate(['tahap_id' => $tahap->id], ['target_selesai' => $tgl]);
+                }
+
+                $tgl = $p->estimasi_selesai_final->translatedFormat('d F Y');
+                $p->logs()->create([
+                    'user_id' => auth()->id(),
+                    'tahap_id' => $p->tahap_id,
+                    'aksi' => 'target',
+                    'catatan_customer' => $data['catatan_customer']
+                        ?? ($lama && ! $lama->equalTo($p->estimasi_selesai_final)
+                            ? "Estimasi selesai diperbarui menjadi {$tgl}."
+                            : "Pemeriksaan kepala bengkel selesai. Estimasi selesai {$tgl}."),
+                ]);
+            }
         });
 
         return redirect()->route('spk.show', $perbaikan)->with('ok', 'Estimasi final & target tahap tersimpan.');

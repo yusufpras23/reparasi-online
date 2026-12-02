@@ -222,6 +222,67 @@ class AlurPerbaikanTest extends TestCase
             ->assertRedirect(route('customer.progres', $p2->kode_akses));
     }
 
+    public function test_spk_satu_mobil_dikerjakan_bersama(): void
+    {
+        $sa = User::factory()->role('sa')->create();
+        $kabeng = User::factory()->role('kepala_bengkel')->create();
+        $staf = User::factory()->create();
+        $p1 = $this->buatSpk($sa, ['no_spk' => '112', 'no_to' => 'TO-1']);
+
+        // Kepala bengkel atur target di SPK 112 & staf mulai bongkar.
+        $target = Tahap::urut()->reject->isSelesai()->mapWithKeys(fn ($t) => [$t->id => now()->addDays($t->urutan)->toDateString()])->all();
+        $this->actingAs($kabeng)->put(route('target.update', $p1), [
+            'estimasi_selesai_final' => now()->addDays(8)->toDateString(), 'target' => $target,
+            'kerusakan' => [['panel' => 'Bumper Depan', 'tindakan' => 'perbaiki']],
+        ])->assertSessionHasNoErrors();
+        $this->actingAs($staf)->post(route('progres.tahap', $p1), ['tahap_id' => $this->tahap('bongkar')->id])->assertSessionHasNoErrors();
+
+        // SPK kedua untuk mobil yang sama otomatis ikut tahap & target SPK 112.
+        $p2 = $this->buatSpk($sa, ['no_spk' => '113', 'no_to' => 'TO-2', 'kerusakan' => [['panel' => 'Pintu Belakang Kiri', 'tindakan' => 'perbaiki']]]);
+        $p2->load('targetTahaps');
+        $this->assertSame($this->tahap('bongkar')->id, $p2->tahap_id);
+        $this->assertSame('proses', $p2->status);
+        $this->assertTrue($p2->estimasi_selesai_final->isSameDay(now()->addDays(8)));
+        $this->assertNotNull($p2->targetUntuk($this->tahap('bongkar'))->mulai_at);
+        $this->assertEquals(['112', '113'], $p1->bareng()->pluck('no_spk')->all());
+
+        // Update tahap sekali dari SPK 113 => keduanya pindah, tercatat di keduanya.
+        $this->actingAs($staf)->post(route('progres.tahap', $p2), ['tahap_id' => $this->tahap('ketok')->id])
+            ->assertSessionHasNoErrors()->assertSessionHas('ok', 'Tahap diperbarui ke Ketok untuk SPK 112 & 113.');
+        foreach ([$p1, $p2] as $p) {
+            $this->assertSame($this->tahap('ketok')->id, $p->refresh()->tahap_id);
+            $this->assertSame(1, $p->logs()->where('aksi', 'pindah_tahap')->where('tahap_id', $this->tahap('ketok')->id)->count());
+        }
+
+        // Foto & catatan ikut ke semua SPK; hapus foto dari satu SPK menghapus semuanya.
+        $this->actingAs($staf)->post(route('progres.foto', $p1), ['foto' => [UploadedFile::fake()->image('k.jpg')], 'jenis' => 'lainnya'])->assertSessionHasNoErrors();
+        $this->assertSame(1, $p2->fotos()->where('jenis', 'lainnya')->count());
+        $this->actingAs($staf)->post(route('progres.catatan', $p1), ['catatan_customer' => 'Sedang diketok.']);
+        $this->assertSame(1, $p2->logs()->where('catatan_customer', 'Sedang diketok.')->count());
+        $foto = $p1->fotos()->where('jenis', 'lainnya')->first();
+        $this->actingAs($staf)->delete(route('progres.foto.hapus', $foto));
+        $this->assertSame(0, $p2->fotos()->where('jenis', 'lainnya')->count());
+
+        // Dashboard: 1 kartu untuk mobil ini; customer melihat kedua SPK.
+        $this->actingAs($staf)->get(route('dashboard'))->assertSee('SPK 112 &amp; 113', false)->assertSee('2 SPK');
+        auth()->logout();
+        $this->get(route('customer.progres', $p2->kode_akses))->assertSee('SPK 112 &amp; 113', false)
+            ->assertSee('Bumper Depan')->assertSee('Pintu Belakang Kiri');
+
+        // Selesai lalu keluar sekali untuk semua SPK.
+        $selesai = $this->tahap('selesai');
+        foreach (['dempul', 'cat', 'poles', 'cuci', 'finishing'] as $kode) {
+            $p1->refresh();
+            $berkas = in_array($kode, ['cat', 'cuci'], true) ? ['foto' => [UploadedFile::fake()->image('f.jpg')], 'foto_jenis' => [$kode === 'cat' ? 'dempul' : 'lainnya']] : [];
+            $this->actingAs($staf)->post(route('progres.tahap', $p1), ['tahap_id' => $this->tahap($kode)->id] + $berkas)->assertSessionHasNoErrors();
+        }
+        $this->actingAs($staf)->post(route('progres.tahap', $p1), ['tahap_id' => $selesai->id, 'foto' => [UploadedFile::fake()->image('g.jpg')], 'foto_jenis' => ['finishing']])->assertSessionHasNoErrors();
+        $this->assertSame('selesai', $p2->refresh()->status);
+        $this->actingAs($sa)->post(route('spk.keluar', $p2), ['or_lunas' => 1, 'surat_puas' => 1])->assertSessionHasNoErrors();
+        $this->assertSame('keluar', $p1->refresh()->status);
+        $this->assertSame('keluar', $p2->refresh()->status);
+    }
+
     public function test_dashboard_dan_laporan_tampil(): void
     {
         $this->seed();

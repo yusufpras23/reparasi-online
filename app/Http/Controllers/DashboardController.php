@@ -28,7 +28,8 @@ class DashboardController extends Controller
             ->where('tahap_id', $tahapSelesai?->id)
             ->whereNotNull('selesai_at')
             ->where('selesai_at', '>=', now()->subDays(30))
-            ->get();
+            ->get()
+            ->unique(fn ($t) => $t->perbaikan->kendaraan_id.'|'.$t->perbaikan->tgl_masuk->toDateString()); // per mobil
         $rataHari = $selesai30->count()
             ? round($selesai30->avg(fn ($t) => $t->perbaikan->tgl_masuk->diffInHours($t->selesai_at) / 24), 1)
             : null;
@@ -37,14 +38,15 @@ class DashboardController extends Controller
             'tahaps' => $tahaps,
             'kolom' => $kolom,
             'ringkas' => [
-                'di_bengkel' => $aktif->count(),
-                'proses' => $aktif->whereIn('status', ['menunggu', 'proses'])->count(),
-                'telat' => $aktif->filter->isTelat()->count(),
-                'siap' => $aktif->where('status', 'selesai')->count(),
-                'selesai_hari_ini' => TargetTahap::where('tahap_id', $tahapSelesai?->id)->whereDate('selesai_at', today())->count(),
+                // Dihitung per mobil: SPK-SPK satu mobil dikerjakan bersama.
+                'di_bengkel' => $aktif->unique('kendaraan_id')->count(),
+                'proses' => $aktif->whereIn('status', ['menunggu', 'proses'])->unique('kendaraan_id')->count(),
+                'telat' => $aktif->filter->isTelat()->unique('kendaraan_id')->count(),
+                'siap' => $aktif->where('status', 'selesai')->unique('kendaraan_id')->count(),
+                'selesai_hari_ini' => TargetTahap::with('perbaikan')->where('tahap_id', $tahapSelesai?->id)->whereDate('selesai_at', today())->get()->unique('perbaikan.kendaraan_id')->count(),
                 'rata_hari' => $rataHari,
                 'jumlah_selesai_30' => $selesai30->count(),
-                'belum_target' => $aktif->whereIn('status', ['menunggu', 'proses'])->whereNull('estimasi_selesai_final')->count(),
+                'belum_target' => $aktif->whereIn('status', ['menunggu', 'proses'])->whereNull('estimasi_selesai_final')->unique('kendaraan_id')->count(),
             ],
         ]);
     }

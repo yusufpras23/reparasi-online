@@ -1,4 +1,6 @@
-@php($tt = $p->targetUntuk($p->tahap_id))
+@php
+    $tt = $p->targetUntuk($p->tahap_id);
+@endphp
 <x-staf title="Update Tahap" :subtitle="$p->kendaraan->no_polisi.' · SPK '.$p->no_spk">
     <a href="{{ route('spk.show', $p) }}" class="text-sm text-brand-700 hover:underline">&larr; Kembali ke SPK</a>
     <p class="mb-4 mt-1 text-sm text-slate-500">Sekarang: <b>{{ $p->tahap?->nama ?? 'Belum mulai' }}</b>
@@ -8,6 +10,12 @@
     <form method="POST" action="{{ route('progres.tahap', $p) }}" enctype="multipart/form-data" class="max-w-xl space-y-4"
           x-data="{ jumlah: 0 }">
         @csrf
+        @if ($grup->count() > 1)
+            <div class="flex items-start gap-3 rounded-2xl bg-brand-50 p-4 text-sm text-brand-900">
+                <x-ikon n="spk" class="h-5 w-5 shrink-0 text-brand-600" />
+                <span>Mobil ini punya <b>{{ $grup->count() }} SPK</b> yang dikerjakan bersama: <b>{{ $grup->pluck('no_spk')->map(fn ($n) => 'SPK '.$n)->join(', ', ' & ') }}</b>. Update ini otomatis berlaku untuk semua SPK tersebut.</span>
+            </div>
+        @endif
         <div class="card space-y-4">
             <div>
                 <label class="label">Pindah ke tahap</label>

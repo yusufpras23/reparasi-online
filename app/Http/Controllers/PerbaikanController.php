@@ -65,6 +65,8 @@ class PerbaikanController extends Controller
                 'catatan_customer' => 'Mobil diterima di bengkel Auto Look dan sedang menunggu pengecekan.',
             ]);
 
+            $this->ikutiSpkBareng($p);
+
             return $p;
         });
 
@@ -98,20 +100,25 @@ class PerbaikanController extends Controller
     public function keluar(Request $request, Perbaikan $perbaikan)
     {
         abort_unless($perbaikan->status === 'selesai', 422, 'Mobil belum di tahap Selesai.');
+        // Mobil keluar bersama semua SPK-nya.
+        $grup = $perbaikan->bareng()->where('status', '!=', 'keluar')->values();
+        abort_if($grup->contains(fn ($x) => $x->status !== 'selesai'), 422, 'Masih ada SPK mobil ini yang belum selesai.');
         $request->validate([
-            'or_lunas' => $perbaikan->isAsuransi() ? 'accepted' : 'nullable',
+            'or_lunas' => $grup->contains(fn ($x) => $x->isAsuransi()) ? 'accepted' : 'nullable',
             'surat_puas' => 'accepted',
         ], [
             'or_lunas.accepted' => 'Pastikan OR (risiko sendiri) sudah dibayar.',
             'surat_puas.accepted' => 'Pastikan surat puas sudah ditandatangani customer.',
         ]);
 
-        $perbaikan->update(['status' => 'keluar', 'tgl_keluar' => now()]);
-        $perbaikan->logs()->create([
-            'user_id' => auth()->id(),
-            'aksi' => 'keluar',
-            'catatan_customer' => 'Mobil sudah diserahkan kembali ke customer. Terima kasih telah mempercayakan perbaikan ke Auto Look.',
-        ]);
+        foreach ($grup as $p) {
+            $p->update(['status' => 'keluar', 'tgl_keluar' => now()]);
+            $p->logs()->create([
+                'user_id' => auth()->id(),
+                'aksi' => 'keluar',
+                'catatan_customer' => 'Mobil sudah diserahkan kembali ke customer. Terima kasih telah mempercayakan perbaikan ke Auto Look.',
+            ]);
+        }
 
         return back()->with('ok', 'Mobil dicatat sudah keluar.');
     }
@@ -127,6 +134,31 @@ class PerbaikanController extends Controller
     }
 
     // ---------------------------------------------------------------
+
+    /**
+     * SPK baru untuk mobil yang masih di bengkel dikerjakan bersama SPK yang sudah ada:
+     * ikut tahap, status, estimasi final, dan target per tahapnya.
+     */
+    private function ikutiSpkBareng(Perbaikan $p): void
+    {
+        $acuan = Perbaikan::with('targetTahaps')->where('kendaraan_id', $p->kendaraan_id)
+            ->whereKeyNot($p->id)->whereIn('status', ['menunggu', 'proses', 'selesai'])
+            ->oldest('id')->first();
+        if (! $acuan) {
+            return;
+        }
+
+        $p->update([
+            'tahap_id' => $acuan->tahap_id,
+            'status' => $acuan->status,
+            'estimasi_selesai_awal' => $acuan->estimasi_selesai_awal ?? $p->estimasi_selesai_awal,
+            'estimasi_selesai_final' => $acuan->estimasi_selesai_final,
+            'estimasi_final_oleh' => $acuan->estimasi_final_oleh,
+        ]);
+        foreach ($acuan->targetTahaps as $tt) {
+            $p->targetTahaps()->updateOrCreate(['tahap_id' => $tt->tahap_id], $tt->only(['target_selesai', 'mulai_at', 'selesai_at']));
+        }
+    }
 
     private function dataForm(Perbaikan $p): array
     {

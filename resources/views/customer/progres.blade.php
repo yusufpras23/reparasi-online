@@ -25,7 +25,7 @@
                 <div class="min-w-0">
                     <p class="text-sm text-white/70">{{ $p->kendaraan->merk_tipe }} {{ $p->kendaraan->warna ? '· '.$p->kendaraan->warna : '' }}</p>
                     <h1 class="text-3xl font-black tracking-wide">{{ $p->kendaraan->no_polisi }}</h1>
-                    <p class="truncate text-sm text-white/70">SPK {{ $p->no_spk }} · {{ $p->customer?->nama }}</p>
+                    <p class="truncate text-sm text-white/70">SPK {{ $grup->pluck('no_spk')->join(' & ') }} · {{ $p->customer?->nama }}</p>
                 </div>
                 <span class="badge mt-1 shrink-0 {{ $statusWarna }}">{{ $p->status === 'proses' ? $p->tahap?->nama : $p->status_label }}</span>
             </div>
@@ -75,7 +75,7 @@
                 </div>
                 <div>
                     <dt class="text-slate-500">Jenis pengerjaan</dt>
-                    <dd class="font-semibold">{{ $p->isAsuransi() ? 'Asuransi '.$p->namaAsuransi() : 'Umum' }}</dd>
+                    <dd class="font-semibold">{{ $grup->map(fn ($g) => $g->isAsuransi() ? 'Asuransi '.$g->namaAsuransi() : 'Umum')->unique()->join(' + ') }}</dd>
                 </div>
                 <div>
                     <dt class="text-slate-500">Service Advisor</dt>
@@ -85,29 +85,32 @@
             @if ($p->status === 'selesai')
                 <div class="mt-4 rounded-2xl bg-emerald-50 p-4 text-sm text-emerald-800">
                     <b>Mobil Anda sudah selesai dan siap diambil.</b>
-                    @if ($p->isAsuransi() && $p->nilaiOr())
-                        Saat pengambilan, mohon siapkan pembayaran OR (risiko sendiri) sebesar <b>{{ rupiah($p->nilaiOr()) }}</b>.
+                    @php
+                        $totalOr = $grup->sum(fn ($g) => $g->isAsuransi() ? (int) $g->nilaiOr() : 0);
+                    @endphp
+                    @if ($totalOr)
+                        Saat pengambilan, mohon siapkan pembayaran OR (risiko sendiri) sebesar <b>{{ rupiah($totalOr) }}</b>.
                     @endif
                 </div>
             @endif
         </div>
 
-        @if (! $p->isAsuransi() && $p->estimasi_biaya)
+        @foreach ($grup->filter(fn ($g) => ! $g->isAsuransi() && $g->estimasi_biaya) as $g)
             <div class="card">
-                <h2 class="font-bold">Estimasi Biaya</h2>
-                <p class="mt-1 text-2xl font-black">{{ rupiah($p->estimasi_biaya) }}</p>
-                @if ($p->disetujui_customer_at)
-                    <p class="mt-2 text-sm text-green-700">&#10003; Anda sudah menyetujui estimasi ini pada {{ tgl($p->disetujui_customer_at, true) }}.</p>
+                <h2 class="font-bold">Estimasi Biaya{{ $grup->count() > 1 ? ' · SPK '.$g->no_spk : '' }}</h2>
+                <p class="mt-1 text-2xl font-black">{{ rupiah($g->estimasi_biaya) }}</p>
+                @if ($g->disetujui_customer_at)
+                    <p class="mt-2 text-sm text-green-700">&#10003; Anda sudah menyetujui estimasi ini pada {{ tgl($g->disetujui_customer_at, true) }}.</p>
                 @else
                     <p class="mt-1 text-sm text-slate-500">Mohon cek rincian kerusakan di bawah. Pengerjaan dimulai setelah Anda setuju.</p>
-                    <form method="POST" action="{{ route('customer.setuju', $p->kode_akses) }}" class="mt-3"
-                          x-data @submit="if (!confirm('Setujui estimasi biaya {{ rupiah($p->estimasi_biaya) }}?')) $event.preventDefault()">
+                    <form method="POST" action="{{ route('customer.setuju', $g->kode_akses) }}" class="mt-3"
+                          x-data @submit="if (!confirm('Setujui estimasi biaya {{ rupiah($g->estimasi_biaya) }}?')) $event.preventDefault()">
                         @csrf
                         <button class="btn-primary w-full sm:w-auto">Saya setuju dengan estimasi ini</button>
                     </form>
                 @endif
             </div>
-        @endif
+        @endforeach
 
         <div class="card">
             <h2 class="mb-4 font-bold">Tahap Pengerjaan</h2>
@@ -163,17 +166,23 @@
             </div>
         @endif
 
-        @if ($p->kerusakans->isNotEmpty())
+        @if ($grup->contains(fn ($g) => $g->kerusakans->isNotEmpty()))
             <div class="card">
                 <h2 class="mb-3 font-bold">Rincian Kerusakan</h2>
-                <ul class="divide-y divide-slate-100 text-sm">
-                    @foreach ($p->kerusakans as $k)
-                        <li class="flex justify-between py-2">
-                            <span>{{ $k->panel }}</span>
-                            <span class="badge {{ $k->tindakan === 'ganti' ? 'bg-red-50 text-red-700' : 'bg-slate-100 text-slate-700' }}">{{ \App\Models\Kerusakan::TINDAKAN[$k->tindakan] }}</span>
-                        </li>
-                    @endforeach
-                </ul>
+                @foreach ($grup as $g)
+                    @continue($g->kerusakans->isEmpty())
+                    @if ($grup->count() > 1)
+                        <p class="mt-2 text-xs font-semibold uppercase tracking-wider text-slate-400">SPK {{ $g->no_spk }} · {{ $g->isAsuransi() ? 'Asuransi '.$g->namaAsuransi() : 'Umum' }}</p>
+                    @endif
+                    <ul class="divide-y divide-slate-100 text-sm">
+                        @foreach ($g->kerusakans as $k)
+                            <li class="flex justify-between py-2">
+                                <span>{{ $k->panel }}</span>
+                                <span class="badge {{ $k->tindakan === 'ganti' ? 'bg-red-50 text-red-700' : 'bg-slate-100 text-slate-700' }}">{{ \App\Models\Kerusakan::TINDAKAN[$k->tindakan] }}</span>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endforeach
             </div>
         @endif
     </div>

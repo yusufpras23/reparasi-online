@@ -34,7 +34,7 @@
             q: '', jenis: '', telat: false,
             cocok(teks, jenis, telat) {
                 if (this.q && !teks.includes(this.q.toLowerCase())) return false;
-                if (this.jenis && jenis !== this.jenis) return false;
+                if (this.jenis && !jenis.split(' ').includes(this.jenis)) return false;
                 if (this.telat && !telat) return false;
                 return true;
             }
@@ -69,11 +69,11 @@
                     <section class="flex w-[270px] shrink-0 flex-col rounded-3xl bg-slate-50 p-1">
                         <h2 class="flex items-center justify-between px-3 py-3">
                             <span class="flex items-center gap-2 font-semibold text-slate-800"><span class="h-2.5 w-2.5 rounded-full {{ $dot }}"></span>{{ $nama }}</span>
-                            <span class="badge bg-white text-slate-500 shadow-sm">{{ $list->count() }}</span>
+                            <span class="badge bg-white text-slate-500 shadow-sm">{{ $list->unique('kendaraan_id')->count() }}</span>
                         </h2>
                         <div class="max-h-[65vh] space-y-3 overflow-y-auto px-2 pb-2">
-                            @forelse ($list as $p)
-                                @include('partials.kartu-mobil')
+                            @forelse ($list->groupBy('kendaraan_id') as $grup)
+                                @include('partials.kartu-mobil', ['p' => $grup->sortBy(fn ($x) => (int) $x->no_spk)->first(), 'grup' => $grup->sortBy(fn ($x) => (int) $x->no_spk)])
                             @empty
                                 <p class="py-6 text-center text-xs text-slate-400">Tidak ada mobil</p>
                             @endforelse

@@ -21,6 +21,7 @@ class AppServiceProvider extends ServiceProvider
                 ->where('status', 'proses')
                 ->get()
                 ->filter->isTelat()
+                ->unique('kendaraan_id') // 1 notifikasi per mobil
                 ->values()));
         });
     }

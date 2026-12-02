@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 /**
@@ -121,6 +122,23 @@ class Perbaikan extends Model
     public function namaAsuransi(): string
     {
         return (string) $this->taksasiOrder?->jenisAsuransi?->nama;
+    }
+
+    /**
+     * SPK-SPK satu mobil yang dikerjakan bersama (termasuk SPK ini), urut no SPK.
+     * Mobil yang masih di bengkel: semua SPK mobil itu yang belum keluar.
+     * Mobil yang sudah keluar: SPK mobil itu dengan tanggal masuk yang sama.
+     */
+    public function bareng(): Collection
+    {
+        $q = static::where('kendaraan_id', $this->kendaraan_id);
+        $this->status === 'keluar'
+            ? $q->where('status', 'keluar')->whereDate('tgl_masuk', $this->tgl_masuk)
+            : $q->where('status', '!=', 'keluar');
+
+        return $q->get()->push($this)->unique('id')
+            ->map(fn ($x) => $x->is($this) ? $this : $x)
+            ->sortBy(fn ($x) => [(int) $x->no_spk, $x->no_spk])->values();
     }
 
     /** SPK lain untuk mobil yang sama (terbaru dulu). */
