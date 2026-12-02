@@ -204,7 +204,19 @@ class AlurPerbaikanTest extends TestCase
             'jenis_pengerjaan' => 'asuransi', 'no_spk' => '40001', 'tgl_masuk' => now()->toDateString(),
             'no_polisi' => 'B 1377 CZL', 'merk_tipe' => 'Honda HRV', 'nama_customer' => 'Budi',
             'jenis_asuransi_id' => JenisAsuransi::first()->id, 'no_to' => 'TO-1A',
-        ])->assertSessionHasErrors('no_to');
+        ])->assertSessionHasErrors(['no_to' => 'Nomor TO TO-1A sudah dipakai SPK lain. Satu TO hanya untuk satu SPK.']);
+
+        // No SPK tidak boleh dobel.
+        $this->actingAs($sa)->post(route('spk.store'), [
+            'jenis_pengerjaan' => 'umum', 'no_spk' => '39907', 'tgl_masuk' => now()->toDateString(),
+            'no_polisi' => 'B 9999 XX', 'merk_tipe' => 'Toyota', 'nama_customer' => 'Ani',
+        ])->assertSessionHasErrors(['no_spk' => 'Nomor SPK 39907 sudah dipakai SPK lain.']);
+
+        // Di database juga dijaga: no TO & no polisi tidak bisa dobel.
+        $this->assertThrows(fn () => TaksasiOrder::create(['kendaraan_id' => $p1->kendaraan_id, 'jenis_asuransi_id' => JenisAsuransi::first()->id, 'no_to' => 'TO-1A']),
+            \Illuminate\Database\UniqueConstraintViolationException::class);
+        $this->assertThrows(fn () => \App\Models\Kendaraan::create(['no_polisi' => 'b1377czl', 'merk_tipe' => 'x']),
+            \Illuminate\Database\UniqueConstraintViolationException::class);
 
         // Klaim lain untuk mobil yang sama = TO baru + SPK baru; data mobil dipakai ulang.
         $p2 = $this->buatSpk($sa, ['no_spk' => '40001', 'no_polisi' => 'B1377CZL', 'no_to' => 'TO-2']);

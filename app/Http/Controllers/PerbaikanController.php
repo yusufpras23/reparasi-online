@@ -199,8 +199,7 @@ class PerbaikanController extends Controller
             // Satu TO = satu SPK.
             'jenis_asuransi_id' => [$asuransi ? 'required' : 'nullable', 'exists:jenis_asuransis,id'],
             'no_to' => [$asuransi ? 'required' : 'nullable', 'string', 'max:50',
-                Rule::unique('taksasi_orders', 'no_to')->where('jenis_asuransi_id', $request->input('jenis_asuransi_id'))
-                    ->ignore($p?->taksasiOrder?->id)],
+                Rule::unique('taksasi_orders', 'no_to')->ignore($p?->taksasiOrder?->id)],
             'no_lks' => 'nullable|string|max:60',
             'surveyor' => 'nullable|string|max:100',
             'cabang' => 'nullable|string|max:100',
@@ -217,7 +216,10 @@ class PerbaikanController extends Controller
 
             'foto_serah_terima' => 'nullable|array|max:10',
             'foto_serah_terima.*' => 'image|max:8192',
-        ], [], [
+        ], [
+            'no_spk.unique' => 'Nomor SPK :input sudah dipakai SPK lain.',
+            'no_to.unique' => 'Nomor TO :input sudah dipakai SPK lain. Satu TO hanya untuk satu SPK.',
+        ], [
             'no_spk' => 'nomor SPK', 'no_polisi' => 'nomor polisi', 'merk_tipe' => 'merk/tipe',
             'nama_customer' => 'nama customer', 'jenis_asuransi_id' => 'asuransi', 'no_to' => 'nomor TO',
             'estimasi_selesai_awal' => 'estimasi selesai', 'kerusakan.*.panel' => 'nama panel',
