@@ -19,14 +19,14 @@
 
     <div class="space-y-2">
         @forelse ($data as $p)
-            <a href="{{ route('spk.show', $p) }}" class="card flex flex-wrap items-center justify-between gap-2 !p-3 hover:shadow {{ $p->isTelat() ? 'border-amber-400' : '' }}">
+            <a href="{{ route('spk.show', $p) }}" class="card flex flex-wrap items-center justify-between gap-2 !p-3 hover:shadow {{ $p->isTelat() ? 'ring-2 ring-rose-200' : '' }}">
                 <div class="min-w-0">
                     <p class="font-bold tracking-wide">{{ $p->kendaraan->no_polisi }} <span class="font-normal text-slate-500">· SPK {{ $p->no_spk }}</span></p>
                     <p class="truncate text-sm text-slate-500">{{ $p->kendaraan->merk_tipe }} · {{ $p->customer?->nama }} · masuk {{ tgl($p->tgl_masuk) }}</p>
                 </div>
                 <div class="flex items-center gap-2">
                     @if ($p->isTelat())
-                        <span class="badge bg-amber-100 text-amber-800">TELAT</span>
+                        <span class="badge bg-rose-50 text-rose-600">Telat</span>
                     @endif
                     <span class="badge bg-brand-50 text-brand-800">{{ $p->status === 'proses' ? $p->tahap?->nama : $p->status_label }}</span>
                 </div>

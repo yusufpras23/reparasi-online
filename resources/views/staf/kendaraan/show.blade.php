@@ -55,7 +55,7 @@
                                         'keluar' => 'bg-slate-100 text-slate-700',
                                         'selesai' => 'bg-green-100 text-green-800',
                                         'menunggu' => 'bg-slate-100 text-slate-700',
-                                        default => $p->isTelat() ? 'bg-amber-100 text-amber-800' : 'bg-brand-100 text-brand-800',
+                                        default => $p->isTelat() ? 'bg-rose-50 text-rose-700' : 'bg-brand-100 text-brand-800',
                                     };
                                 @endphp
                                 <span class="badge whitespace-nowrap {{ $warna }}">{{ $p->status_label }}{{ $p->status === 'proses' && $p->isTelat() ? ' · telat' : '' }}</span>

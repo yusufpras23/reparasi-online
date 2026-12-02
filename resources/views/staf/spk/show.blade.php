@@ -14,7 +14,7 @@
             <div class="mt-2 flex flex-wrap gap-2">
                 <span class="badge bg-brand-50 text-brand-800">{{ $p->status === 'proses' ? 'Tahap: '.$p->tahap?->nama : $p->status_label }}</span>
                 <span class="badge {{ $p->isAsuransi() ? 'bg-sky-50 text-sky-800' : 'bg-purple-50 text-purple-800' }}">{{ $p->isAsuransi() ? 'Asuransi '.$p->namaAsuransi() : 'Umum' }}</span>
-                @if ($p->isTahapTelat())<span class="badge bg-amber-100 text-amber-800">Tahap lewat target</span>@endif
+                @if ($p->isTahapTelat())<span class="badge bg-rose-50 text-rose-700">Tahap lewat target</span>@endif
                 @if ($p->isLewatEstimasi())<span class="badge bg-red-100 text-red-700">Lewat estimasi selesai</span>@endif
             </div>
         </div>
