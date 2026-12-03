@@ -24,7 +24,7 @@
                 </div>
                 <div>
                     <label class="label" for="password">Password</label>
-                    <input id="password" type="password" name="password" class="input" autocomplete="current-password" required>
+                    <x-input-password id="password" name="password" autocomplete="current-password" required />
                 </div>
                 <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="ingat" value="1" class="rounded"> Ingat saya di HP ini</label>
                 <button class="btn-primary w-full !py-3">Masuk</button>

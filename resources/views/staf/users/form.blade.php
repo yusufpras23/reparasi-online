@@ -20,7 +20,7 @@
         </div>
         <div>
             <label class="label">Password {{ $u->exists ? '(kosongkan bila tidak diganti)' : '*' }}</label>
-            <input type="password" name="password" class="input" autocomplete="new-password" @required(! $u->exists)>
+            <x-input-password name="password" autocomplete="new-password" :required="! $u->exists" />
         </div>
         <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="aktif" value="1" @checked(old('aktif', $u->aktif))> Aktif (boleh login)</label>
         <div class="flex gap-2"><button class="btn-primary">Simpan</button><a href="{{ route('users.index') }}" class="btn-secondary">Batal</a></div>
